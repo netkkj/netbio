@@ -527,6 +527,8 @@ footer{max-width:1060px;margin:0 auto;padding:46px 20px 60px;display:flex;justif
 .ed-top .sp{flex:1}
 .ed-top .st{font-size:.82rem;color:#6e6e82;display:flex;align-items:center;gap:6px}
 .ed-top .st i{width:7px;height:7px;border-radius:50%;background:#34d399}
+.ed-warn{flex:1 1 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;border-radius:12px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);color:#fcd9a0;font-size:.84rem;line-height:1.35}
+.ed-warn b{color:#ffd28a}.ed-warn a{color:#fff;font-weight:600;text-decoration:underline;white-space:nowrap}
 .ed-side{overflow-y:auto;padding:14px 16px 90px;border-right:1px solid var(--line);background:#07070b}
 .grp{margin-bottom:10px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.025);overflow:hidden}
 .grp>button{width:100%;display:flex;align-items:center;justify-content:space-between;padding:15px 16px;font-weight:600;text-align:left}
@@ -693,6 +695,7 @@ input[type=range]{width:100%;accent-color:var(--a)}
         <button class="btn sm" id="b-open">Abrir perfil</button>
         <button class="btn sm" id="b-copy">Copiar link</button>
       </div>
+      <div class="ed-warn" id="ed-warn" role="status" hidden><span><b>Você está sem conta.</b> Tudo aqui é temporário e quase nada fica salvo: o perfil existe só neste navegador (pode se perder e não abre em outros aparelhos) e fotos, arquivos e o seu link próprio não funcionam por completo. <b>Crie uma conta para tudo funcionar.</b></span><a href="#/conta">Entrar ou criar conta</a></div>
     </div>
     <aside class="ed-side" id="ed-side"></aside>
     <section class="ed-prev">
@@ -867,11 +870,11 @@ function clean(c){
     username:str(c.username,24).replace(/[^A-Za-z0-9_.-]/g,'')||d.username,
     name:str(c.name,40)||d.name, bio:str(c.bio,240), avatar:str(c.avatar,70000),
     bgType:['gradient','image','video','color'].includes(c.bgType)?c.bgType:'gradient',
-    preset:num(c.preset,0,PRESETS.length-1,0)|0, bgUrl:str(c.bgUrl,1000), bgStart:str(c.bgStart,10).trim(), bgEnd:str(c.bgEnd,10).trim(), bgFade:c.bgFade===true, bgQuality:['auto','360','480','720','1080'].includes(String(c.bgQuality))?String(c.bgQuality):'auto', accent:hex(c.accent),
+    preset:num(c.preset,0,PRESETS.length-1,0)|0, bgUrl:str(c.bgUrl,1000).replace(/^up:[a-z0-9]+$/,''), bgStart:str(c.bgStart,10).trim(), bgEnd:str(c.bgEnd,10).trim(), bgFade:c.bgFade===true, bgQuality:['auto','360','480','720','1080'].includes(String(c.bgQuality))?String(c.bgQuality):'auto', accent:hex(c.accent),
     blur:num(c.blur,0,40,d.blur), opacity:num(c.opacity,0,1,d.opacity), radius:num(c.radius,0,48,d.radius),
     font:FONTS[c.font]?c.font:'Outfit', fx:FX.some(f=>f[0]===c.fx)?c.fx:'stars',
     tilt:c.tilt!==false, glow:c.glow!==false, typing:c.typing!==false, splash:c.splash!==false,
-    splashText:str(c.splashText,40)||d.splashText, music:str(c.music,1000), musicStart:str(c.musicStart,10).trim(), musicEnd:str(c.musicEnd,10).trim(), musicFade:c.musicFade===true,
+    splashText:str(c.splashText,40)||d.splashText, music:str(c.music,1000).replace(/^up:[a-z0-9]+$/,''), musicStart:str(c.musicStart,10).trim(), musicEnd:str(c.musicEnd,10).trim(), musicFade:c.musicFade===true,
     layout:c.layout==='clean'?'clean':'card', ring:['spin','solid','none'].includes(c.ring)?c.ring:'spin',
     nameFx:['shine','glitter','glow','rainbow','glitch','plain'].includes(c.nameFx)?c.nameFx:'shine', scan:c.scan===true,
     cursor:CUR.includes(c.cursor)?c.cursor:(c.cursor==='glow'||c.cursor==='sparkle'?'dotring':'none'), trail:TRL.includes(c.trail)?c.trail:(c.cursor==='glow'||c.cursor==='sparkle'?c.cursor:'none'), textColor:hex(c.textColor,'#ffffff'),
@@ -1826,7 +1829,16 @@ function shrinkImage(file){
     im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u;
   });
 }
+const UPLOAD_URL=''; /* Worker da Cloudflare (R2). Vazio = usa o Storage do Supabase */
 async function cloudUpload(file){
+  if(UPLOAD_URL){
+    const ext=extOf(file.name)||'bin';let r,j=null;
+    try{r=await fetch(UPLOAD_URL.replace(/\/+$/,'')+'/upload?ext='+encodeURIComponent(ext),{method:'POST',headers:{Authorization:'Bearer '+await token(),'Content-Type':EXT[ext]||file.type||'application/octet-stream'},body:file})}
+    catch(e){fail('Sem conexão com o servidor de arquivos')}
+    try{j=await r.json()}catch(e){}
+    if(!r.ok||!j||!j.url)fail('O servidor de arquivos recusou o envio ('+((j&&j.error)||r.status)+')');
+    return j.url;
+  }
   const ext=extOf(file.name)||'bin',path=session.id+'/'+Date.now().toString(36)+'.'+ext,root=NUVEM.url.replace(/\/+$/,'');
   let r;
   try{r=await fetch(root+'/storage/v1/object/netbio/'+path,{method:'POST',headers:{apikey:NUVEM.chave,Authorization:'Bearer '+await token(),'Content-Type':EXT[ext]||file.type||'application/octet-stream','x-upsert':'false'},body:file})}
@@ -1958,7 +1970,7 @@ function buildEditor(){
    grp('Aparência',
      `<div class="fld"><span class="lab">Fundo animado</span><div class="pre" id="presets"></div></div>`+
      field('Tipo de fundo',opts('bgType',[['gradient','Gradiente animado'],['image','Imagem / GIF'],['video','Vídeo'],['color','Cor sólida']]))+
-     field('URL do fundo',`<input class="in-t" data-k="bgUrl" placeholder="https://… ou fundo.mp4">`,'Imagem, GIF ou vídeo: cole um link ou envie o arquivo (até 50 MB). Aceita link do YouTube (youtu.be/…, youtube.com/watch…). Links de página do Giphy são convertidos; de outros sites, use o link direto do arquivo.')+
+     field('URL do fundo',`<input class="in-t" data-k="bgUrl" placeholder="https://… ou fundo.mp4">`,'Imagem, GIF ou vídeo, só por link. Aceita link do YouTube (youtu.be/…, youtube.com/watch…). Links de página do Giphy são convertidos; de outros sites, use o link direto do arquivo.')+
      `<div class="row"><div class="fld" style="flex:1"><label>Vídeo começa em</label><input class="in-t" data-k="bgStart" maxlength="10" placeholder="0:00" inputmode="numeric" autocomplete="off"></div><div class="fld" style="flex:1"><label>Vídeo termina em</label><input class="in-t" data-k="bgEnd" maxlength="10" placeholder="fim do vídeo" autocomplete="off"></div></div><small class="hint">Só para vídeo, que começa junto com a música quando o visitante clica na tela inicial. Use minutos:segundos (1:30) ou só segundos (90). O trecho escolhido repete em loop.</small>`+
      field('Qualidade do vídeo',opts('bgQuality',[['auto','Automática (melhor para a tela)'],['360','360p (leve)'],['480','480p'],['720','720p (HD)'],['1080','1080p (Full HD)']]),'Vale para vídeos do YouTube. Menor qualidade carrega mais rápido e gasta menos internet. Em vídeo enviado ou link direto, a qualidade é a do próprio arquivo.')+
      tog('bgFade','Esmaecer no começo e no fim do trecho')+
@@ -1991,7 +2003,7 @@ function buildEditor(){
      tog('tilt','Cartão 3D que segue o mouse')+tog('glow','Brilho que segue o cursor')+tog('typing','Bio digitada')+tog('splash','Tela “clique para entrar”')+
      field('Texto da tela inicial',`<input class="in-t" data-k="splashText" maxlength="40">`),false)+
    grp('Música',
-     field('Link do áudio',`<input class="in-t" data-k="music" placeholder="https://youtu.be/… ou https://…/musica.mp3">`,'Link do YouTube (youtu.be/…) ou arquivo MP3, OGG, WAV, M4A, AAC, FLAC ou Opus. Toca sozinha quando o visitante clica na tela inicial. Deixe começo e fim vazios para tocar a música inteira.')+
+     field('Link do áudio',`<input class="in-t" data-k="music" placeholder="https://youtu.be/… ou https://…/musica.mp3">`,'Link do YouTube (youtu.be/…) ou link direto de arquivo MP3, OGG, WAV, M4A, AAC, FLAC ou Opus. Toca sozinha quando o visitante clica na tela inicial. Deixe começo e fim vazios para tocar a música inteira.')+
      `<div class="row"><div class="fld" style="flex:1"><label>Música começa em</label><input class="in-t" data-k="musicStart" maxlength="10" placeholder="0:00" inputmode="numeric" autocomplete="off"></div><div class="fld" style="flex:1"><label>Música termina em</label><input class="in-t" data-k="musicEnd" maxlength="10" placeholder="fim da música" autocomplete="off"></div></div><small class="hint">Use minutos:segundos (1:30) ou só segundos (90). O trecho escolhido repete em loop.</small>`+
      tog('musicFade','Esmaecer no começo e no fim do trecho'),false)+
    grp('Abas ao rolar a página',
@@ -2061,13 +2073,22 @@ function buildEditor(){
   });
 
   [['avatar','visual'],['avFrame','image'],['bgUrl','visual'],['music','audio'],['curImg','image'],['fontUrl','font']].forEach(([k,kind])=>{
-    const old=$(`[data-k=${k}]`,side);
-    old.replaceWith(mediaControl(()=>cfg[k],v=>{
+    const old=$(`[data-k=${k}]`,side),linkOnly=k==='bgUrl'||k==='music';
+    const ctl=mediaControl(()=>cfg[k],v=>{
       cfg[k]=v;
       if(k==='bgUrl'&&v){cfg.bgType=(ytId(v)||mediaKind(v)==='video')?'video':'image';$('[data-k=bgType]').value=cfg.bgType}
       if(k==='curImg'&&v){cfg.cursor='image';$('[data-k=cursor]').value='image'}
+      if(linkOnly)upd();
       change();
-    },kind,k,false,k==='avatar'?true:(k==='bgUrl'||k==='music')?'big':false));
+    },kind,k,linkOnly,k==='avatar');
+    /* aviso quando o link é do YouTube */
+    const note=h('small','hint',{text:'Links do YouTube podem mostrar anúncios (o YouTube controla isso e o site não consegue bloquear). Para não ter nenhum, use o link direto de um arquivo .mp3 ou .mp4.'});
+    /* sem link? gerar um no ScreenApp (envio manual, em outra aba) */
+    const gen=h('a','btn sm',{href:'https://screenapp.io/pt/features/video-to-url-link-converter',target:'_blank',rel:'noopener noreferrer',text:'Criar link com o ScreenApp ↗'});
+    const how=h('small','hint',{text:'Envie o arquivo lá, copie a URL do arquivo direto (termina em .mp4 ou .mp3) e cole no campo acima. Teste o perfil numa aba anônima.'});
+    const warn=h('small','hint',{text:'⚠ Este parece ser o link da página do ScreenApp, não do arquivo. Para tocar no perfil, use a URL do arquivo direto (termina em .mp4 ou .mp3).'});
+    const upd=()=>{note.hidden=!ytId(cfg[k]);warn.hidden=!(/screenapp\.io/i.test(cfg[k]||'')&&!/\.(mp4|m4v|webm|mov|mp3|ogg|oga|opus|wav|m4a|aac|flac)([?#]|$)/i.test(cfg[k]||''))};
+    if(linkOnly){upd();const box=h('div','',[ctl,note,warn,h('div','row',[gen]),how]);old.replaceWith(box)}else old.replaceWith(ctl);
   });
   $('#no-nc').addEventListener('click',()=>{cfg.nameColor='';change()});
   drawStickers();
@@ -2171,6 +2192,12 @@ const writeAccounts=a=>{if(!jset(AKEY,a))fail('O navegador está sem espaço ou 
 
 /* ---------- sincronização do perfil ---------- */
 let syncT=null,syncState='';
+function drawGuest(){ /* aviso para quem edita sem conta */
+  const w=$('#ed-warn'),st=$('#st-text'),dot=$('.ed-top .st i');
+  if(w)w.hidden=!!session;
+  if(!session&&st)st.textContent='Temporário: sem conta';
+  if(dot)dot.style.background=session?'':'#f59e0b';
+}
 function setState(t){syncState=t;const el=$('#st-text');if(el)el.textContent=t||'Salvo automaticamente'}
 async function flush(){
   clearTimeout(syncT);syncT=null;
@@ -2484,7 +2511,7 @@ function route(){
   }else if(hsh==='#/conta'){
     document.title='Conta — NetBio';show('account');drawAccount();scrollTo(0,0);
   }else if(hsh.startsWith('#/editor')){
-    document.title='Editor — NetBio';show('editor');setState(syncState);$('#b-acc').textContent=session?'Minha conta':'Entrar';refreshShare();buildEditor();drawPreview();
+    document.title='Editor — NetBio';show('editor');setState(syncState);drawGuest();$('#b-acc').textContent=session?'Minha conta':'Entrar';refreshShare();buildEditor();drawPreview();
   }else if(hsh==='#/'||hsh===''||!hsh.startsWith('#/')){
     document.title='NetBio — Todos os seus links em uma página só sua';
     show('landing');current=renderProfile($('#demo'),DEMO,{embed:true});
