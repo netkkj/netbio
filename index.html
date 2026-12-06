@@ -209,6 +209,9 @@ footer{max-width:1060px;margin:0 auto;padding:46px 20px 60px;display:flex;justif
 .vol{width:64px;height:4px;appearance:none;-webkit-appearance:none;border-radius:4px;background:rgba(255,255,255,.2);outline:0;cursor:pointer}
 .vol::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff}
 .vol::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#fff}
+.pf-yt{overflow:hidden;pointer-events:none;animation:none}
+.pf-yt iframe{position:absolute;top:50%;left:50%;border:0;transform:translate(-50%,-50%);pointer-events:none}
+.pf-ytaudio{position:absolute;left:-9999px;top:0;width:200px;height:200px;opacity:0;pointer-events:none;overflow:hidden}
 .pf-splash{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:rgba(0,0,0,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer;transition:opacity .9s var(--ease),backdrop-filter .9s var(--ease),-webkit-backdrop-filter .9s var(--ease);border:0;width:100%;color:#fff}
 .pf-splash span{font-size:clamp(1.1rem,3vw,1.5rem);font-weight:500;letter-spacing:.14em;text-transform:lowercase;animation:pulse 2.6s ease-in-out infinite;transition:letter-spacing .9s var(--ease),transform .9s var(--ease),opacity .6s}
 @keyframes pulse{50%{opacity:.45}}
@@ -1001,8 +1004,79 @@ function trimLoop(el,a,b,fade,alive,set){
   };
   requestAnimationFrame(tick);
 }
+/* ---------- YouTube (música escondida ou vídeo de fundo) ---------- */
+function ytId(u){
+  const m=String(u||'').trim().match(/^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/))([\w-]{11})(?![\w-])/i);
+  return m?m[1]:'';
+}
+let ytApi=null;
+function loadYT(){
+  if(ytApi)return ytApi;
+  return ytApi=new Promise((res,rej)=>{
+    if(window.YT&&YT.Player)return res();
+    const prev=window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady=()=>{try{prev&&prev()}catch(e){}res()};
+    const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';
+    sc.onerror=()=>{ytApi=null;rej(new Error('yt'))};document.head.append(sc);
+  });
+}
+/* mesma interface do <audio>/<video> que o resto usa: play() devolve Promise, pause(), dispose().
+   x: {start,end,fade,alive,host,video,set}. video = mudo, ocupa o fundo; senão = só som, sem nada na tela.
+   O player só é criado quando precisa (prepare/play), então nada toca antes do "clique para entrar". */
+function ytTrack(id,x){
+  const a=parseTime(x.start)||0,b=parseTime(x.end),F=1.2;
+  const box=h('div',x.video?'pf-media pf-yt':'pf-ytaudio'),target=h('div');box.append(target);x.host.append(box);
+  let pl=null,ready=null,dead=false,iv=0,ro=null;
+  const live=()=>!dead&&box.isConnected&&x.alive();
+  const dispose=()=>{if(dead)return;dead=true;clearInterval(iv);ro&&ro.disconnect();try{pl&&pl.destroy()}catch(e){}box.remove()};
+  const fit=()=>{const f=pl&&pl.getIframe&&pl.getIframe();if(!f)return;const k=Math.max(box.clientWidth/16,box.clientHeight/9);f.style.width=(16*k)+'px';f.style.height=(9*k)+'px'};
+  const level=o=>{if(x.video)x.set&&x.set(o);else try{pl.setVolume(Math.round(50*o))}catch(e){}};
+  const tick=()=>{
+    if(!live())return dispose();
+    let t,d,st;try{t=pl.getCurrentTime();d=pl.getDuration();st=pl.getPlayerState()}catch(e){return}
+    const e=b!==null&&b>a?(d>0?Math.min(b,d):b):(d>0?d:Infinity);
+    if(st===0)try{pl.seekTo(a,true);pl.playVideo()}catch(_){}
+    else if(st===1){
+      if(isFinite(e)&&t>=e-.2)try{pl.seekTo(a,true)}catch(_){}
+      else if(t<a-.5)try{pl.seekTo(a,true)}catch(_){}
+    }
+    if(x.fade){
+      const L=isFinite(e)?Math.max(.05,Math.min(F,(e-a)/3)):F;
+      let o=Math.min(1,Math.max(0,(t-a)/L));if(isFinite(e))o=Math.min(o,Math.max(0,(e-t)/L));
+      level(o);
+    }
+  };
+  const prepare=()=>ready||(ready=loadYT().then(()=>new Promise(res=>{
+    if(dead)return res();
+    const vars={autoplay:0,controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1,playsinline:1,rel:0,enablejsapi:1,start:Math.floor(a)};
+    if(/^https?:/.test(location.protocol))vars.origin=location.origin;
+    pl=new YT.Player(target,{width:'100%',height:'100%',videoId:id,playerVars:vars,events:{
+      onReady:()=>{
+        if(x.video){try{pl.mute()}catch(e){};if(x.fade)x.set&&x.set(0);ro=new ResizeObserver(fit);ro.observe(box);fit()}
+        else try{pl.setVolume(x.fade?0:50)}catch(e){}
+        if(a%1)try{pl.seekTo(a,true)}catch(e){}
+        iv=setInterval(tick,150);res();
+      },
+      onError:()=>res()
+    }});
+  })).catch(e=>{ready=null;throw e}));
+  return{
+    prepare,
+    play(){
+      return prepare().then(()=>new Promise((res,rej)=>{
+        if(!pl||dead)return rej(new Error('yt'));
+        try{pl.playVideo()}catch(e){return rej(e)}
+        setTimeout(()=>{let st=-1;try{st=pl.getPlayerState()}catch(e){}st===1||st===3?res():rej(new Error('blocked'))},1500);
+      }));
+    },
+    pause(){try{pl&&pl.pauseVideo()}catch(e){}},
+    dispose
+  };
+}
 /* faixa de áudio sem nenhum player na tela: começo/fim opcionais; vazio = música inteira em loop */
-function mkTrack(url,s,e,fade,alive){
+function mkTrack(url,s,e,fade,alive,host){
+  const yid=ytId(url);
+  if(yid&&host)return ytTrack(yid,{start:s,end:e,fade:!!fade&&!reduce,alive,host,video:false});
   const a=new Audio();a.volume=.5;a.src=url;
   const m0=parseTime(s),m1=parseTime(e),mf=!!fade&&!reduce;
   if(m0!==null||m1!==null||mf){a.preload='metadata';trimLoop(a,m0||0,m1,mf,alive,x=>{a.volume=Math.min(1,.5*x)})}
@@ -1024,6 +1098,10 @@ function renderProfile(root,input,o){
   const bg=h('div','pf-bg');
   const bgUrl=safeUrl(cfg.bgUrl);
   if(cfg.bgType==='color'){bg.style.background=cfg.solid||pr[3]}
+  else if(cfg.bgType!=='gradient'&&ytId(cfg.bgUrl)){
+    const yt=ytTrack(ytId(cfg.bgUrl),{start:cfg.bgStart,end:cfg.bgEnd,fade:cfg.bgFade&&!reduce,alive:()=>true,host:bg,video:true,set:x=>{const e=bg.querySelector('.pf-yt');if(e)e.style.opacity=x.toFixed(3)}});
+    bgVid=yt;bg.append(h('div','pf-shade'));
+  }
   else if(cfg.bgType!=='gradient'&&bgUrl&&(mediaKind(cfg.bgUrl)==='video'||(cfg.bgType==='video'&&!mediaKind(cfg.bgUrl)))){
     const v=h('video','pf-media',{muted:'',loop:'',playsinline:'',preload:'auto'});v.muted=true;v.src=bgUrl;bgVid=v;bg.append(v,h('div','pf-shade'));
     {const t0=parseTime(cfg.bgStart),t1=parseTime(cfg.bgEnd),fd=cfg.bgFade&&!reduce;if(t0!==null||t1!==null||fd)trimLoop(v,t0||0,t1,fd,()=>v.isConnected,x=>{v.style.opacity=x.toFixed(3)})}
@@ -1074,9 +1152,9 @@ function renderProfile(root,input,o){
 
   /* música */
   let audio=null;const tracks=[];
-  const mu=safeUrl(cfg.music);
+  const mu=ytId(cfg.music)?cfg.music.trim():safeUrl(cfg.music);
   const ft=rv(h('div','ft'));
-  if(mu)audio=mkTrack(mu,cfg.musicStart,cfg.musicEnd,cfg.musicFade,()=>alive);
+  if(mu)audio=mkTrack(mu,cfg.musicStart,cfg.musicEnd,cfg.musicFade,()=>alive,root);
   ft.append(h('span','',{text:'@'+cfg.username}));
   if(!SITE)ft.append(h('a','',{href:'#/',text:'NetBio'}));
   card.append(ft);
@@ -1098,6 +1176,9 @@ function renderProfile(root,input,o){
   if(fontSrc){const fam='nb-'+Math.random().toString(36).slice(2,8);new FontFace(fam,`url(${JSON.stringify(fontSrc)})`).load().then(f=>{document.fonts.add(f);root.style.setProperty('--font',`'${fam}'`)}).catch(()=>{})}
   const scroller=h('div','pf-pages',{},pages);
   root.append(bg);if(scan)root.append(scan);root.append(canvas,glow,scroller);
+  if(bgVid&&bgVid.prepare)bgVid.prepare().catch(()=>{});
+  if(audio&&audio.prepare&&!o.preview&&!o.embed)audio.prepare().catch(()=>{});
+  tracks.forEach(t=>{if(t.prepare&&!o.preview&&!o.embed)t.prepare().catch(()=>{})});
 
   placeStickers(cfg,root,pages,o.preview?(i,s)=>{if(o.onSticker)o.onSticker(i,s)}:null);
   /* CSS próprio: só vale na prévia e no site baixado, nunca em link compartilhado */
@@ -1246,7 +1327,7 @@ function renderProfile(root,input,o){
   }
   raf=requestAnimationFrame(loop);
   if(o.start>0&&pages.length>1){go(o.start,true);pages[Math.min(o.start,pages.length-1)].classList.add('seen-p')}
-  return{page:()=>curPage,destroy(){alive=false;timers.forEach(clearInterval);removeEventListener('keydown',onKey);cancelAnimationFrame(raf);clearTimeout(tmType);io.disconnect();ro.disconnect();root.removeEventListener('pointermove',onMove);root.removeEventListener('pointerleave',onLeave);root.removeEventListener('pointerdown',ck);[audio,...tracks].forEach(a=>{if(a){a.pause();a.removeAttribute('src');a.load()}});root.innerHTML=''}};
+  return{page:()=>curPage,destroy(){alive=false;timers.forEach(clearInterval);removeEventListener('keydown',onKey);cancelAnimationFrame(raf);clearTimeout(tmType);io.disconnect();ro.disconnect();root.removeEventListener('pointermove',onMove);root.removeEventListener('pointerleave',onLeave);root.removeEventListener('pointerdown',ck);[audio,...tracks].forEach(a=>{if(!a)return;if(a.dispose)a.dispose();else{a.pause();a.removeAttribute('src');a.load()}});if(bgVid&&bgVid.dispose)bgVid.dispose();root.innerHTML=''}};
 }
 
 /* ============================================================
@@ -1432,7 +1513,7 @@ function renderBlock(b,ctx){
       const tags=h('div','ft-tags');b.tags.split(',').map(t=>t.trim()).filter(Boolean).slice(0,6).forEach(t=>tags.append(h('span','',{text:t})));
       el.append(tags,h('div','ft-tx',[h('b','',{text:b.title}),h('span','',{text:b.desc})]));box.append(el);return box;
     }
-    case'audio':{const src=safeUrl(b.src);if(src&&ctx.track)ctx.track(mkTrack(src,b.start,b.end,b.fade==='yes',ctx.alive));return null}
+    case'audio':{const src=ytId(b.src)?String(b.src).trim():safeUrl(b.src);if(src&&ctx.track)ctx.track(mkTrack(src,b.start,b.end,b.fade==='yes',ctx.alive,ctx.root));return null}
     case'file':{
       const src=safeUrl(b.src)||webUrl(upId(b.src)?'':b.src);if(!src)return null;
       const name=upId(b.src)?MEM.get(upId(b.src)).name:'';
@@ -1720,7 +1801,7 @@ function buildEditor(){
    grp('Aparência',
      `<div class="fld"><span class="lab">Fundo animado</span><div class="pre" id="presets"></div></div>`+
      field('Tipo de fundo',opts('bgType',[['gradient','Gradiente animado'],['image','Imagem / GIF'],['video','Vídeo'],['color','Cor sólida']]))+
-     field('URL do fundo',`<input class="in-t" data-k="bgUrl" placeholder="https://… ou fundo.mp4">`,'Imagem, GIF ou vídeo. Links de página do Giphy são convertidos; de outros sites, use o link direto do arquivo.')+
+     field('URL do fundo',`<input class="in-t" data-k="bgUrl" placeholder="https://… ou fundo.mp4">`,'Imagem, GIF ou vídeo. Aceita link do YouTube (youtu.be/…, youtube.com/watch…). Links de página do Giphy são convertidos; de outros sites, use o link direto do arquivo.')+
      `<div class="row"><div class="fld" style="flex:1"><label>Vídeo começa em</label><input class="in-t" data-k="bgStart" maxlength="10" placeholder="0:00" inputmode="numeric" autocomplete="off"></div><div class="fld" style="flex:1"><label>Vídeo termina em</label><input class="in-t" data-k="bgEnd" maxlength="10" placeholder="fim do vídeo" autocomplete="off"></div></div><small class="hint">Só para vídeo, que começa junto com a música quando o visitante clica na tela inicial. Use minutos:segundos (1:30) ou só segundos (90). O trecho escolhido repete em loop.</small>`+
      tog('bgFade','Esmaecer no começo e no fim do trecho')+
      `<div class="fld"><label>Cor sólida do fundo</label><input type="color" data-k="solid"></div>`+
@@ -1752,7 +1833,7 @@ function buildEditor(){
      tog('tilt','Cartão 3D que segue o mouse')+tog('glow','Brilho que segue o cursor')+tog('typing','Bio digitada')+tog('splash','Tela “clique para entrar”')+
      field('Texto da tela inicial',`<input class="in-t" data-k="splashText" maxlength="40">`),false)+
    grp('Música',
-     field('Link do áudio',`<input class="in-t" data-k="music" placeholder="https://…/musica.mp3 ou musica.mp3">`,'MP3, OGG, WAV, M4A, AAC, FLAC ou Opus. Toca sozinha quando o visitante clica na tela inicial. Deixe começo e fim vazios para tocar a música inteira.')+
+     field('Link do áudio',`<input class="in-t" data-k="music" placeholder="https://youtu.be/… ou https://…/musica.mp3">`,'Link do YouTube (youtu.be/…) ou arquivo MP3, OGG, WAV, M4A, AAC, FLAC ou Opus. Toca sozinha quando o visitante clica na tela inicial. Deixe começo e fim vazios para tocar a música inteira.')+
      `<div class="row"><div class="fld" style="flex:1"><label>Música começa em</label><input class="in-t" data-k="musicStart" maxlength="10" placeholder="0:00" inputmode="numeric" autocomplete="off"></div><div class="fld" style="flex:1"><label>Música termina em</label><input class="in-t" data-k="musicEnd" maxlength="10" placeholder="fim da música" autocomplete="off"></div></div><small class="hint">Use minutos:segundos (1:30) ou só segundos (90). O trecho escolhido repete em loop.</small>`+
      tog('musicFade','Esmaecer no começo e no fim do trecho'),false)+
    grp('Abas ao rolar a página',
@@ -1825,7 +1906,7 @@ function buildEditor(){
     const old=$(`[data-k=${k}]`,side);
     old.replaceWith(mediaControl(()=>cfg[k],v=>{
       cfg[k]=v;
-      if(k==='bgUrl'&&v){cfg.bgType=mediaKind(v)==='video'?'video':'image';$('[data-k=bgType]').value=cfg.bgType}
+      if(k==='bgUrl'&&v){cfg.bgType=(ytId(v)||mediaKind(v)==='video')?'video':'image';$('[data-k=bgType]').value=cfg.bgType}
       if(k==='curImg'&&v){cfg.cursor='image';$('[data-k=cursor]').value='image'}
       change();
     },kind,k));
@@ -2170,6 +2251,27 @@ function pickProfile(rows,name){
   const l=String(name).toLowerCase(),ok=(rows||[]).filter(x=>x&&x.config&&String(x.config.username||'').toLowerCase()===l);
   return ok.find(x=>x.config.username===name)||ok[0]||null;
 }
+/* procura o perfil pelo nome de usuário; tenta mais de um jeito porque o servidor pode recusar algum filtro */
+async function findProfile(name){
+  const q=encodeURIComponent(name),low=encodeURIComponent(name.toLowerCase());
+  let err=null;
+  const tries=[
+    '/rest/v1/perfis?select=config&limit=10&config->>username=ilike.'+q,
+    '/rest/v1/perfis?select=config&limit=10&config->>username=eq.'+q,
+    '/rest/v1/perfis?select=config&limit=10&config->>username=eq.'+low
+  ];
+  for(const t of tries){
+    try{const row=pickProfile(await api(t),name);if(row)return row}catch(e){err=e}
+  }
+  /* último recurso: lista só os nomes (leve) e busca o perfil pelo id */
+  try{
+    const l=await api('/rest/v1/perfis?select=id,u:config->>username&limit=1000');
+    const lo=name.toLowerCase(),hit=(l||[]).find(x=>String(x.u||'').toLowerCase()===lo);
+    if(hit){const r=await api('/rest/v1/perfis?select=config&id=eq.'+encodeURIComponent(hit.id));if(r&&r[0]&&r[0].config)return r[0]}
+  }catch(e){err=err||e}
+  if(err)throw err;
+  return null;
+}
 function route(){
   const hs=location.hash||'#/';
   if(hs&&!hs.startsWith('#/')&&$('#v-landing').classList.contains('on')&&current){
@@ -2190,10 +2292,10 @@ function route(){
     }).catch(()=>{if(my!==routeN)return;toast('Perfil não encontrado');location.hash='#/'});
   }else if((m=hsh.match(/^#\/([\w.-]{1,24})$/))&&!RESERVED.includes(m[1].toLowerCase())){
     show('profile');$('#pf-root').innerHTML='';
-    api('/rest/v1/perfis?select=config&limit=10&config->>username=ilike.'+encodeURIComponent(m[1])).then(r=>{
-      if(my!==routeN)return;const row=pickProfile(r,m[1]);if(!row)throw 0;
+    findProfile(m[1]).then(row=>{
+      if(my!==routeN)return;if(!row)throw 0;
       const c=clean(row.config);setTab(c);document.title=c.tabTitle.trim()||c.name;current=renderProfile($('#pf-root'),c,{});
-    }).catch(()=>{if(my!==routeN)return;toast('Perfil não encontrado');location.hash='#/'});
+    }).catch(e=>{if(my!==routeN)return;toast(e&&e.message?'Não foi possível abrir o perfil: '+e.message:'Perfil “'+m[1]+'” não encontrado');location.hash='#/'});
   }else if((m=hsh.match(/^#\/p\/(~?[\w-]+)$/))){
     show('profile');$('#pf-root').innerHTML='';
     dec(m[1]).then(raw=>{if(my!==routeN)return;const c=clean(raw);setTab(c);current=renderProfile($('#pf-root'),c,{})})
