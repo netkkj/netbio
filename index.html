@@ -211,6 +211,8 @@ footer{max-width:1060px;margin:0 auto;padding:46px 20px 60px;display:flex;justif
 .vol::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#fff}
 .pf-yt{overflow:hidden;pointer-events:none;animation:none}
 .pf-ytthumb{object-fit:cover}
+.pf-ytin{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease}
+.pf-ytin.on{opacity:1}
 .pf-yt iframe{position:absolute;top:50%;left:50%;border:0;transform:translate(-50%,-50%);pointer-events:none;-webkit-user-select:none;user-select:none}
 .pf-ytaudio{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden;z-index:-1}
 .pf-ytaudio iframe{width:200px;height:200px;border:0}
@@ -1027,17 +1029,21 @@ function loadYT(){
    O player só é criado quando precisa (prepare/play), então nada toca antes do "clique para entrar". */
 function ytTrack(id,x){
   const a=parseTime(x.start)||0,b=parseTime(x.end),F=1.2;
-  const box=h('div',x.video?'pf-media pf-yt':'pf-ytaudio');x.host.append(box);
-  let pl=null,ready=null,dead=false,iv=0,ro=null,want=false,failed=false,wantAt=0,kick=0;
-  const fail=m=>{if(failed||dead)return;failed=true;try{x.fail&&x.fail()}catch(e){}if(m)try{toast(m)}catch(e){}};
+  const box=h('div',x.video?'pf-media pf-yt':'pf-ytaudio'),inner=x.video?h('div','pf-ytin'):box;if(x.video)box.append(inner);x.host.append(box);if(x.thumb)try{x.thumb()}catch(e){}
+  let pl=null,ready=null,dead=false,iv=0,ro=null,want=false,failed=false,wantAt=0,kick=0,playSince=0;
+  const fail=m=>{if(failed||dead)return;failed=true;try{x.thumb&&x.thumb()}catch(e){}if(m)try{toast(m)}catch(e){}};
   const live=()=>!dead&&box.isConnected&&x.alive();
   const dispose=()=>{if(dead)return;dead=true;clearInterval(iv);ro&&ro.disconnect();try{pl&&pl.destroy()}catch(e){}box.remove()};
-  const fit=()=>{const f=pl&&pl.getIframe&&pl.getIframe();if(!f)return;const k=Math.max(box.clientWidth/16,box.clientHeight/9)*1.4;f.style.width=(16*k)+'px';f.style.height=(9*k)+'px'};
+  const fit=()=>{const f=pl&&pl.getIframe&&pl.getIframe();if(!f)return;const k=Math.max(box.clientWidth/16,box.clientHeight/9)*1.5;f.style.width=(16*k)+'px';f.style.height=(9*k)+'px'};
   const level=o=>{if(x.video)x.set&&x.set(o);else try{pl.setVolume(Math.round(50*o))}catch(e){}};
   const tick=()=>{
     if(!live())return dispose();
     let t,d,st;try{t=pl.getCurrentTime();d=pl.getDuration();st=pl.getPlayerState()}catch(e){return}
-    const e=b!==null&&b>a?(d>0?Math.min(b,d):b):(d>0?d:Infinity);
+    if(x.video){
+      if(st===1){playSince=playSince||Date.now();if(Date.now()-playSince>4500)inner.classList.add('on')}
+      else if(st===2||st===5||st===-1||st===0){playSince=0;inner.classList.remove('on')}
+    }
+    const e=b!==null&&b>a?(d>0?Math.min(b,d):b):(d>0?d-.8:Infinity);
     if(st===0)try{pl.seekTo(a,true);pl.playVideo()}catch(_){}
     else if(want&&(st===-1||st===5||(x.video&&st===2))){if(!(kick++%10))try{pl.playVideo()}catch(_){}}
     else if(st===1){wantAt=0;
@@ -1056,7 +1062,7 @@ function ytTrack(id,x){
     const vars={autoplay:0,controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1,playsinline:1,rel:0,enablejsapi:1,start:Math.floor(a)};
     if(/^https?:/.test(location.protocol))vars.origin=location.origin;
     const fr=h('iframe','',{src:'https://www.youtube.com/embed/'+id+'?'+new URLSearchParams(vars),allow:'autoplay; encrypted-media',referrerpolicy:'strict-origin-when-cross-origin',title:'',tabindex:'-1'});
-    box.append(fr);
+    inner.append(fr);
     pl=new YT.Player(fr,{events:{
       onReady:()=>{
         if(x.video){try{pl.mute()}catch(e){};if(x.fade)x.set&&x.set(0);ro=new ResizeObserver(fit);ro.observe(box);fit()}
@@ -1108,7 +1114,7 @@ function renderProfile(root,input,o){
   if(cfg.bgType==='color'){bg.style.background=cfg.solid||pr[3]}
   else if(cfg.bgType!=='gradient'&&ytId(cfg.bgUrl)){
     const yt=ytTrack(ytId(cfg.bgUrl),{start:cfg.bgStart,end:cfg.bgEnd,fade:cfg.bgFade&&!reduce,alive:()=>true,host:bg,video:true,set:x=>{const e=bg.querySelector('.pf-yt');if(e)e.style.opacity=x.toFixed(3)},
-      fail:()=>{if(bg.querySelector('.pf-ytthumb'))return;const im=h('img','pf-media pf-ytthumb',{alt:'',decoding:'async'});let n=0;const id=ytId(cfg.bgUrl);
+      thumb:()=>{if(bg.querySelector('.pf-ytthumb'))return;const im=h('img','pf-media pf-ytthumb',{alt:'',decoding:'async'});let n=0;const id=ytId(cfg.bgUrl);
         im.onerror=()=>{if(n++===0)im.src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg'};im.src='https://i.ytimg.com/vi/'+id+'/maxresdefault.jpg';bg.prepend(im)}});
     bgVid=yt;bg.append(h('div','pf-shade'));
   }
@@ -1224,7 +1230,6 @@ function renderProfile(root,input,o){
       if(inc)try{sessionStorage.setItem(key,'1')}catch(e){}
     }).catch(()=>{if(!alive)return;if(o.preview||o.embed)span.textContent='0';else v.remove()});
   }
-  if(!o.embed&&!o.preview&&!SITE){root.append(h('a','pf-make',{href:'#/editor',text:'Criar o meu'}))}
 
   /* cursor personalizado */
   let cur=null,ring=null,trail=null;
@@ -2337,5 +2342,6 @@ buildLanding();wireEditorOnce();
   addEventListener('hashchange',route);route();
 })();
 </script>
+<script>console.info("NetBio build 05dez-g");</script>
 </body>
 </html>
