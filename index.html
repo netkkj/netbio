@@ -867,7 +867,7 @@ function clean(c){
     username:str(c.username,24).replace(/[^A-Za-z0-9_.-]/g,'')||d.username,
     name:str(c.name,40)||d.name, bio:str(c.bio,240), avatar:str(c.avatar,70000),
     bgType:['gradient','image','video','color'].includes(c.bgType)?c.bgType:'gradient',
-    preset:num(c.preset,0,PRESETS.length-1,0)|0, bgUrl:str(c.bgUrl,1000).replace(/^up:[a-z0-9]+$/,''), bgStart:str(c.bgStart,10).trim(), bgEnd:str(c.bgEnd,10).trim(), bgFade:c.bgFade===true, bgQuality:['auto','360','480','720','1080'].includes(String(c.bgQuality))?String(c.bgQuality):'auto', accent:hex(c.accent),
+    preset:num(c.preset,0,PRESETS.length-1,0)|0, bgUrl:str(c.bgUrl,1000), bgStart:str(c.bgStart,10).trim(), bgEnd:str(c.bgEnd,10).trim(), bgFade:c.bgFade===true, bgQuality:['auto','360','480','720','1080'].includes(String(c.bgQuality))?String(c.bgQuality):'auto', accent:hex(c.accent),
     blur:num(c.blur,0,40,d.blur), opacity:num(c.opacity,0,1,d.opacity), radius:num(c.radius,0,48,d.radius),
     font:FONTS[c.font]?c.font:'Outfit', fx:FX.some(f=>f[0]===c.fx)?c.fx:'stars',
     tilt:c.tilt!==false, glow:c.glow!==false, typing:c.typing!==false, splash:c.splash!==false,
@@ -1136,9 +1136,9 @@ function ytTrack(id,x){
   };
   const prepare=()=>ready||(ready=loadYT().then(()=>new Promise(res=>{
     if(dead)return res();
-    const vars={autoplay:0,controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1,playsinline:1,rel:0,enablejsapi:1,start:Math.floor(a)};
+    const vars={autoplay:0,controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1,playsinline:1,rel:0,enablejsapi:1,cc_load_policy:0,start:Math.floor(a)};
     if(/^https?:/.test(location.protocol))vars.origin=location.origin;
-    const fr=h('iframe','',{src:'https://www.youtube.com/embed/'+id+'?'+new URLSearchParams(vars),allow:'autoplay; encrypted-media',referrerpolicy:'strict-origin-when-cross-origin',title:'',tabindex:'-1'});
+    const fr=h('iframe','',{src:'https://www.youtube-nocookie.com/embed/'+id+'?'+new URLSearchParams(vars),allow:'autoplay; encrypted-media',referrerpolicy:'strict-origin-when-cross-origin',title:'',tabindex:'-1'});
     inner.append(fr);
     pl=new YT.Player(fr,{events:{
       onReady:()=>{
@@ -1747,7 +1747,7 @@ function drawPages(){
    ARQUIVOS: enviados ficam no navegador (IndexedDB) como "up:id"
    ============================================================ */
 const MEM=new Map(); /* id -> {url,type,name,blob} */
-const MAX_FILE=25*1024*1024;
+const MAX_FILE=25*1024*1024,MAX_BIG=50*1024*1024;
 const EXT={png:'image/png',apng:'image/apng',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',avif:'image/avif',svg:'image/svg+xml',bmp:'image/bmp',ico:'image/x-icon',mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',ogv:'video/ogg',mov:'video/quicktime',mp3:'audio/mpeg',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',wav:'audio/wav',m4a:'audio/mp4',aac:'audio/aac',flac:'audio/flac',ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2'};
 const extOf=n=>(String(n).split(/[?#]/)[0].match(/\.([a-z0-9]+)$/i)||[,''])[1].toLowerCase();
 const ACCEPT={visual:'image/*,video/*',image:'image/*',audio:'audio/*',font:'.ttf,.otf,.woff,.woff2',any:''};
@@ -1779,8 +1779,9 @@ async function putFile(id,blob,name){
 async function loadFiles(){
   try{const d=await db();await new Promise(ok=>{const q=d.transaction('f').objectStore('f').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return ok();remember(c.key,c.value.blob,c.value.name);c.continue()};q.onerror=ok})}catch(e){}
 }
-async function addFile(file){
-  if(file.size>MAX_FILE){toast('Arquivo grande demais (máximo 25 MB)');return null}
+async function addFile(file,max){
+  max=max||MAX_FILE;
+  if(file.size>max){toast('Arquivo grande demais (máximo '+Math.round(max/1048576)+' MB)');return null}
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   /* tipos que não são mídia viram download comum, nunca são abertos como página */
   const type=EXT[extOf(file.name)]||'application/octet-stream';
@@ -1804,16 +1805,59 @@ async function unpackFiles(files,keep){
     if(keep)await putFile(id,blob,str(f.name,80));else remember(id,blob,str(f.name,80));
   }
 }
+
+/* ---------- foto de perfil que vale em qualquer aparelho ----------
+   Imagem parada: reduzida e guardada dentro do próprio perfil (vai para a conta).
+   GIF, vídeo, SVG ou imagem pesada: enviada ao Supabase Storage (bucket público "netbio"). */
+const AV_MAX=60000;
+function shrinkImage(file){
+  return new Promise((ok,no)=>{
+    const u=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{
+      URL.revokeObjectURL(u);
+      for(const side of[384,320,256,192,128]){
+        const k=Math.min(1,side/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+        c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        for(const q of[.9,.8,.7,.55,.4]){const d=c.toDataURL('image/webp',q);if(/^data:image\/webp/.test(d)&&d.length<=AV_MAX)return ok(d)}
+      }
+      no(new Error('grande'));
+    };
+    im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u;
+  });
+}
+async function cloudUpload(file){
+  const ext=extOf(file.name)||'bin',path=session.id+'/'+Date.now().toString(36)+'.'+ext,root=NUVEM.url.replace(/\/+$/,'');
+  let r;
+  try{r=await fetch(root+'/storage/v1/object/netbio/'+path,{method:'POST',headers:{apikey:NUVEM.chave,Authorization:'Bearer '+await token(),'Content-Type':EXT[ext]||file.type||'application/octet-stream','x-upsert':'true'},body:file})}
+  catch(e){fail('Sem conexão com o servidor')}
+  if(!r.ok)fail('O servidor não aceitou o arquivo (crie o bucket "netbio" no Supabase Storage)');
+  return root+'/storage/v1/object/public/netbio/'+path;
+}
+async function addBig(file){ /* vídeo e música: até 100 MB; na conta (qualquer aparelho) quando dá */
+  if(file.size>MAX_BIG){toast('Arquivo grande demais (máximo 50 MB)');return null}
+  if(!(session&&session.online)){toast('Sem conta, o arquivo fica só neste navegador. Entre na conta para usar em outros aparelhos');return addFile(file,MAX_BIG)}
+  try{toast('Enviando… arquivos grandes podem demorar');const u=await cloudUpload(file);toast('Arquivo salvo na sua conta');return u}
+  catch(e){toast(e.message+'. Ficou só neste navegador');return addFile(file,MAX_BIG)}
+}
+async function addAvatar(file){
+  const online_=!!(session&&session.online),still=/^image\/(png|jpe?g|webp|avif|bmp)$/i.test(file.type||EXT[extOf(file.name)]||'');
+  if(still){try{const d=await shrinkImage(file);toast('Foto salva na sua conta');return d}catch(e){}}
+  if(!online_){toast('Entre na sua conta para a foto aparecer em outros aparelhos');return addFile(file)}
+  if(file.size>MAX_FILE){toast('Arquivo grande demais (máximo 25 MB)');return null}
+  try{toast('Enviando foto…');const u=await cloudUpload(file);toast('Foto salva na sua conta');return u}
+  catch(e){toast(e.message+'. Ficou só neste navegador');return addFile(file)}
+}
 /* controle do editor: campo de link + botão de envio */
-function mediaControl(get,set,kind,label,linkOnly){
-  const wrap=h('div','row'),inp=h('input','in-t',{placeholder:linkOnly?'cole um link (YouTube ou link direto)':'cole um link ou envie','aria-label':label}),file=h('input','',{type:'file',accept:ACCEPT[kind]}),up=h('button','btn sm',{type:'button',text:'Enviar'});
+function mediaControl(get,set,kind,label,linkOnly,cloud){
+  const wrap=h('div','row'),inp=h('input','in-t',{placeholder:'cole um link ou envie','aria-label':label}),file=h('input','',{type:'file',accept:ACCEPT[kind]}),up=h('button','btn sm',{type:'button',text:'Enviar'});
   file.hidden=true;
-  const show=()=>{const v=get(),id=upId(v);inp.value=id?'📎 '+((MEM.get(id)||{}).name||'arquivo ausente'):v};
+  const show=()=>{const v=get(),id=upId(v);inp.value=id?'📎 '+((MEM.get(id)||{}).name||'arquivo ausente'):/^data:/.test(v)?'📎 foto salva na conta':v};
   const del=mini('trash','Limpar '+label,()=>{set('');show()});
-  inp.addEventListener('focus',()=>{if(upId(get()))inp.select()});
-  inp.addEventListener('input',()=>set(inp.value.trim()));
+  inp.addEventListener('focus',()=>{if(upId(get())||/^data:/.test(get()))inp.select()});
+  inp.addEventListener('input',()=>{if(/^📎/.test(inp.value))return;set(inp.value.trim())});
   up.addEventListener('click',()=>file.click());
-  file.addEventListener('change',async()=>{const f=file.files[0];file.value='';if(!f)return;const v=await addFile(f);if(v){set(v);show()}});
+  file.addEventListener('change',async()=>{const f=file.files[0];file.value='';if(!f)return;const v=await(cloud==='big'?addBig(f):cloud?addAvatar(f):addFile(f));if(v){set(v);show()}});
   inp.style.flex='1';show();linkOnly?wrap.append(inp,del):wrap.append(inp,up,del,file);return wrap;
 }
 
@@ -1863,7 +1907,7 @@ function load(){try{const s=localStorage.getItem(KEY);return s?clean(JSON.parse(
 function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}refreshShare();syncSoon()}
 let cfg=load()||clean(DEFAULT);
 const base=()=>location.href.split('#')[0];
-const forLink=()=>{const c=JSON.parse(JSON.stringify(clean(cfg)).replace(/up:[a-z0-9]+/g,''));c.css='';return c};
+const forLink=()=>{const c=JSON.parse(JSON.stringify(clean(cfg)).replace(/up:[a-z0-9]+/g,''));c.css='';if(/^data:/.test(c.avatar))c.avatar='';return c};
 const localOnly=()=>!!cfg.css||/up:[a-z0-9]+/.test(JSON.stringify(clean(cfg)));
 const RESERVED=['editor','conta','meu','p','u'];
 const profileUrl=()=>base()+'#/'+(session&&RESERVED.includes(cfg.username.toLowerCase())?'u/'+session.id:cfg.username);
@@ -1913,7 +1957,7 @@ function buildEditor(){
    grp('Aparência',
      `<div class="fld"><span class="lab">Fundo animado</span><div class="pre" id="presets"></div></div>`+
      field('Tipo de fundo',opts('bgType',[['gradient','Gradiente animado'],['image','Imagem / GIF'],['video','Vídeo'],['color','Cor sólida']]))+
-     field('URL do fundo',`<input class="in-t" data-k="bgUrl" placeholder="https://… ou fundo.mp4">`,'Imagem, GIF ou vídeo. Aceita link do YouTube (youtu.be/…, youtube.com/watch…). Links de página do Giphy são convertidos; de outros sites, use o link direto do arquivo.')+
+     field('URL do fundo',`<input class="in-t" data-k="bgUrl" placeholder="https://… ou fundo.mp4">`,'Imagem, GIF ou vídeo: cole um link ou envie o arquivo (até 50 MB). Aceita link do YouTube (youtu.be/…, youtube.com/watch…). Links de página do Giphy são convertidos; de outros sites, use o link direto do arquivo.')+
      `<div class="row"><div class="fld" style="flex:1"><label>Vídeo começa em</label><input class="in-t" data-k="bgStart" maxlength="10" placeholder="0:00" inputmode="numeric" autocomplete="off"></div><div class="fld" style="flex:1"><label>Vídeo termina em</label><input class="in-t" data-k="bgEnd" maxlength="10" placeholder="fim do vídeo" autocomplete="off"></div></div><small class="hint">Só para vídeo, que começa junto com a música quando o visitante clica na tela inicial. Use minutos:segundos (1:30) ou só segundos (90). O trecho escolhido repete em loop.</small>`+
      field('Qualidade do vídeo',opts('bgQuality',[['auto','Automática (melhor para a tela)'],['360','360p (leve)'],['480','480p'],['720','720p (HD)'],['1080','1080p (Full HD)']]),'Vale para vídeos do YouTube. Menor qualidade carrega mais rápido e gasta menos internet. Em vídeo enviado ou link direto, a qualidade é a do próprio arquivo.')+
      tog('bgFade','Esmaecer no começo e no fim do trecho')+
@@ -2022,7 +2066,7 @@ function buildEditor(){
       if(k==='bgUrl'&&v){cfg.bgType=(ytId(v)||mediaKind(v)==='video')?'video':'image';$('[data-k=bgType]').value=cfg.bgType}
       if(k==='curImg'&&v){cfg.cursor='image';$('[data-k=cursor]').value='image'}
       change();
-    },kind,k,k==='bgUrl'));
+    },kind,k,false,k==='avatar'?true:(k==='bgUrl'||k==='music')?'big':false));
   });
   $('#no-nc').addEventListener('click',()=>{cfg.nameColor='';change()});
   drawStickers();
@@ -2248,7 +2292,7 @@ function form(title,fields,button,run){
 }
 function drawAccount(){
   const box=$('#acc');box.innerHTML='';
-  const where=h('p','a-note',{text:online()?'Sua conta e seu perfil ficam salvos no servidor. Arquivos enviados continuam só neste navegador.':'Conta salva apenas neste navegador: não abre em outro aparelho e some se os dados do navegador forem apagados.'});
+  const where=h('p','a-note',{text:online()?'Sua conta e seu perfil ficam salvos no servidor. A foto de perfil também fica na conta; outros arquivos enviados continuam só neste navegador.':'Conta salva apenas neste navegador: não abre em outro aparelho e some se os dados do navegador forem apagados.'});
   if(recov){
     const f=form('',[input('pass','Nova senha (mínimo 8 caracteres)','password','new-password'),input('again','Repita a nova senha','password','new-password')],'Salvar nova senha',async d=>{
       if(d.pass!==d.again)fail('As senhas não são iguais');checkFields(null,null,d.pass);
