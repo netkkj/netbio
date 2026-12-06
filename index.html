@@ -1849,7 +1849,7 @@ async function cloudUpload(file){
 }
 /* ---------- vídeo e música: envio para o Catbox (hospedagem gratuita, sem anúncio, link direto) ---------- */
 const CATBOX_API='https://catbox.moe/user/api.php';
-const CATBOX_PROXY='https://netkkj.github.io/netbio/'; /* opcional: endereço do Worker da Cloudflare (netbio-catbox-worker.js), usado se o navegador bloquear o envio direto */
+const CATBOX_PROXY='https://netbio.foryoulittle.workers.dev'; /* opcional: endereço do Worker da Cloudflare (netbio-catbox-worker.js), usado se o navegador bloquear o envio direto */
 async function catboxUpload(file){
   const fd=new FormData();fd.append('reqtype','fileupload');fd.append('fileToUpload',file,file.name);
   let t='';
