@@ -210,8 +210,10 @@ footer{max-width:1060px;margin:0 auto;padding:46px 20px 60px;display:flex;justif
 .vol::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff}
 .vol::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#fff}
 .pf-yt{overflow:hidden;pointer-events:none;animation:none}
-.pf-yt iframe{position:absolute;top:50%;left:50%;border:0;transform:translate(-50%,-50%);pointer-events:none}
-.pf-ytaudio{position:absolute;left:-9999px;top:0;width:200px;height:200px;opacity:0;pointer-events:none;overflow:hidden}
+.pf-ytthumb{object-fit:cover}
+.pf-yt iframe{position:absolute;top:50%;left:50%;border:0;transform:translate(-50%,-50%);pointer-events:none;-webkit-user-select:none;user-select:none}
+.pf-ytaudio{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden;z-index:-1}
+.pf-ytaudio iframe{width:200px;height:200px;border:0}
 .pf-splash{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:rgba(0,0,0,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer;transition:opacity .9s var(--ease),backdrop-filter .9s var(--ease),-webkit-backdrop-filter .9s var(--ease);border:0;width:100%;color:#fff}
 .pf-splash span{font-size:clamp(1.1rem,3vw,1.5rem);font-weight:500;letter-spacing:.14em;text-transform:lowercase;animation:pulse 2.6s ease-in-out infinite;transition:letter-spacing .9s var(--ease),transform .9s var(--ease),opacity .6s}
 @keyframes pulse{50%{opacity:.45}}
@@ -1025,21 +1027,24 @@ function loadYT(){
    O player só é criado quando precisa (prepare/play), então nada toca antes do "clique para entrar". */
 function ytTrack(id,x){
   const a=parseTime(x.start)||0,b=parseTime(x.end),F=1.2;
-  const box=h('div',x.video?'pf-media pf-yt':'pf-ytaudio'),target=h('div');box.append(target);x.host.append(box);
-  let pl=null,ready=null,dead=false,iv=0,ro=null;
+  const box=h('div',x.video?'pf-media pf-yt':'pf-ytaudio');x.host.append(box);
+  let pl=null,ready=null,dead=false,iv=0,ro=null,want=false,failed=false,wantAt=0,kick=0;
+  const fail=m=>{if(failed||dead)return;failed=true;try{x.fail&&x.fail()}catch(e){}if(m)try{toast(m)}catch(e){}};
   const live=()=>!dead&&box.isConnected&&x.alive();
   const dispose=()=>{if(dead)return;dead=true;clearInterval(iv);ro&&ro.disconnect();try{pl&&pl.destroy()}catch(e){}box.remove()};
-  const fit=()=>{const f=pl&&pl.getIframe&&pl.getIframe();if(!f)return;const k=Math.max(box.clientWidth/16,box.clientHeight/9);f.style.width=(16*k)+'px';f.style.height=(9*k)+'px'};
+  const fit=()=>{const f=pl&&pl.getIframe&&pl.getIframe();if(!f)return;const k=Math.max(box.clientWidth/16,box.clientHeight/9)*1.4;f.style.width=(16*k)+'px';f.style.height=(9*k)+'px'};
   const level=o=>{if(x.video)x.set&&x.set(o);else try{pl.setVolume(Math.round(50*o))}catch(e){}};
   const tick=()=>{
     if(!live())return dispose();
     let t,d,st;try{t=pl.getCurrentTime();d=pl.getDuration();st=pl.getPlayerState()}catch(e){return}
     const e=b!==null&&b>a?(d>0?Math.min(b,d):b):(d>0?d:Infinity);
     if(st===0)try{pl.seekTo(a,true);pl.playVideo()}catch(_){}
-    else if(st===1){
+    else if(want&&(st===-1||st===5||(x.video&&st===2))){if(!(kick++%10))try{pl.playVideo()}catch(_){}}
+    else if(st===1){wantAt=0;
       if(isFinite(e)&&t>=e-.2)try{pl.seekTo(a,true)}catch(_){}
       else if(t<a-.5)try{pl.seekTo(a,true)}catch(_){}
     }
+    if(want&&wantAt&&st!==1&&st!==3&&Date.now()-wantAt>9000){wantAt=0;if(x.video)fail()}
     if(x.fade){
       const L=isFinite(e)?Math.max(.05,Math.min(F,(e-a)/3)):F;
       let o=Math.min(1,Math.max(0,(t-a)/L));if(isFinite(e))o=Math.min(o,Math.max(0,(e-t)/L));
@@ -1050,26 +1055,29 @@ function ytTrack(id,x){
     if(dead)return res();
     const vars={autoplay:0,controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1,playsinline:1,rel:0,enablejsapi:1,start:Math.floor(a)};
     if(/^https?:/.test(location.protocol))vars.origin=location.origin;
-    pl=new YT.Player(target,{width:'100%',height:'100%',videoId:id,playerVars:vars,events:{
+    const fr=h('iframe','',{src:'https://www.youtube.com/embed/'+id+'?'+new URLSearchParams(vars),allow:'autoplay; encrypted-media',referrerpolicy:'strict-origin-when-cross-origin',title:'',tabindex:'-1'});
+    box.append(fr);
+    pl=new YT.Player(fr,{events:{
       onReady:()=>{
         if(x.video){try{pl.mute()}catch(e){};if(x.fade)x.set&&x.set(0);ro=new ResizeObserver(fit);ro.observe(box);fit()}
         else try{pl.setVolume(x.fade?0:50)}catch(e){}
         if(a%1)try{pl.seekTo(a,true)}catch(e){}
         iv=setInterval(tick,150);res();
       },
-      onError:()=>res()
+      onError:ev=>{fail('O YouTube não deixou usar este vídeo (erro '+(ev&&ev.data)+'). Tente outro link.');res()}
     }});
-  })).catch(e=>{ready=null;throw e}));
+  })).catch(e=>{ready=null;fail('Não foi possível carregar o YouTube. Algum bloqueador pode estar impedindo.');throw e}));
   return{
     prepare,
     play(){
+      want=true;wantAt=Date.now();
       return prepare().then(()=>new Promise((res,rej)=>{
         if(!pl||dead)return rej(new Error('yt'));
         try{pl.playVideo()}catch(e){return rej(e)}
         setTimeout(()=>{let st=-1;try{st=pl.getPlayerState()}catch(e){}st===1||st===3?res():rej(new Error('blocked'))},1500);
       }));
     },
-    pause(){try{pl&&pl.pauseVideo()}catch(e){}},
+    pause(){want=false;try{pl&&pl.pauseVideo()}catch(e){}},
     dispose
   };
 }
@@ -1099,7 +1107,9 @@ function renderProfile(root,input,o){
   const bgUrl=safeUrl(cfg.bgUrl);
   if(cfg.bgType==='color'){bg.style.background=cfg.solid||pr[3]}
   else if(cfg.bgType!=='gradient'&&ytId(cfg.bgUrl)){
-    const yt=ytTrack(ytId(cfg.bgUrl),{start:cfg.bgStart,end:cfg.bgEnd,fade:cfg.bgFade&&!reduce,alive:()=>true,host:bg,video:true,set:x=>{const e=bg.querySelector('.pf-yt');if(e)e.style.opacity=x.toFixed(3)}});
+    const yt=ytTrack(ytId(cfg.bgUrl),{start:cfg.bgStart,end:cfg.bgEnd,fade:cfg.bgFade&&!reduce,alive:()=>true,host:bg,video:true,set:x=>{const e=bg.querySelector('.pf-yt');if(e)e.style.opacity=x.toFixed(3)},
+      fail:()=>{if(bg.querySelector('.pf-ytthumb'))return;const im=h('img','pf-media pf-ytthumb',{alt:'',decoding:'async'});let n=0;const id=ytId(cfg.bgUrl);
+        im.onerror=()=>{if(n++===0)im.src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg'};im.src='https://i.ytimg.com/vi/'+id+'/maxresdefault.jpg';bg.prepend(im)}});
     bgVid=yt;bg.append(h('div','pf-shade'));
   }
   else if(cfg.bgType!=='gradient'&&bgUrl&&(mediaKind(cfg.bgUrl)==='video'||(cfg.bgType==='video'&&!mediaKind(cfg.bgUrl)))){
@@ -1247,12 +1257,16 @@ function renderProfile(root,input,o){
   function enter(){
     if(entered)return;entered=true;root.classList.add('in');
     if(splash){splash.classList.add('gone');setTimeout(()=>splash&&splash.remove(),1000)}
-    if(bgVid&&bgVid.play)bgVid.play().catch(()=>{});
+    if(bgVid&&bgVid.play)bgVid.play().catch(()=>{
+      const ev=['pointerdown','keydown','touchstart'],go=()=>{ev.forEach(e=>removeEventListener(e,go,true));if(alive)bgVid.play().catch(()=>{})};
+      ev.forEach(e=>addEventListener(e,go,true));
+    });
     const songs=[audio,...tracks].filter(Boolean);
     if(songs.length&&!o.preview&&!o.embed){
       /* o que o navegador barrar (sem toque ainda) começa no primeiro toque/tecla */
       Promise.all(songs.map(a=>a.play().then(()=>null,()=>a))).then(r=>{
         const f=r.filter(Boolean);if(!f.length)return;
+        if(!o.preview&&!o.embed)try{toast('Toque na tela para ligar a música')}catch(e){}
         const ev=['pointerdown','keydown','touchstart'],go=()=>{ev.forEach(e=>removeEventListener(e,go,true));if(alive)f.forEach(a=>a.play().catch(()=>{}))};
         ev.forEach(e=>addEventListener(e,go,true));
       });
