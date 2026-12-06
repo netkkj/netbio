@@ -628,7 +628,7 @@ input[type=range]{width:100%;accent-color:var(--a)}
 
     <section class="sec" id="ranking" hidden>
       <h2>As bios mais visitadas.</h2>
-      <p class="lead">O top 10 das páginas que mais receberam visitas de contas.</p>
+      <p class="lead">O top 10 das páginas que mais receberam visitantes únicos.</p>
       <ol class="rank" id="rank"></ol>
     </section>
 
@@ -987,11 +987,14 @@ function makeTrail(canvas,color,mode){
 
 /* ---------- contador de visualizações (serviço gratuito de terceiros) ---------- */
 const CNS='nb-'+((location.host||'local').toLowerCase().replace(/[^a-z0-9]+/g,'-'));
-/* visitas por conta (Supabase): cada conta que abre o perfil conta uma vez; o dono não conta a si mesmo */
-async function cloudViews(pid,reg){
+/* visitas únicas (Supabase): conta logada conta uma vez por conta, visitante sem conta uma vez por IP; abrir e fechar de novo não soma; o dono não conta a si mesmo */
+async function cloudViews(pid,reg,logged){
   const body={p_perfil:pid};
-  let r;
-  if(reg){try{r=await api('/rest/v1/rpc/registrar_visita',{method:'POST',body,token:await token()})}catch(e){r=null}}
+  let r=null;
+  if(reg){
+    if(logged){try{r=await api('/rest/v1/rpc/registrar_visita',{method:'POST',body,token:await token()})}catch(e){r=null}}
+    if(r===null||r===undefined){try{r=await api('/rest/v1/rpc/registrar_visita',{method:'POST',body})}catch(e){r=null}}
+  }
   if(r===null||r===undefined)r=await api('/rest/v1/rpc/contar_visitas',{method:'POST',body});
   const n=+(Array.isArray(r)?r[0]:r);
   if(!isFinite(n))throw new Error('x');
@@ -1272,11 +1275,11 @@ function renderProfile(root,input,o){
   if(cfg.views){
     const v=h('div','pf-views');v.innerHTML=ico('eye')+'<span>…</span>';root.append(v);
     const span=v.querySelector('span'),key='nbv:'+cfg.username.toLowerCase();
-    v.title='Contas que já visitaram este perfil';
+    v.title='Visitantes únicos deste perfil';
     let seen=false;try{seen=!!sessionStorage.getItem(key)}catch(e){}
     const inc=!o.embed&&!o.preview&&!seen;
     const pid=o.pid&&online()&&!o.embed?o.pid:null;
-    (pid?cloudViews(pid,!o.preview&&!!session&&session.online===true&&session.id!==pid):viewCount(cfg.username.toLowerCase(),inc)).then(n=>{
+    (pid?cloudViews(pid,!o.preview&&!o.embed&&!(session&&session.online===true&&session.id===pid),!!session&&session.online===true):viewCount(cfg.username.toLowerCase(),inc)).then(n=>{
       if(!alive)return;span.textContent=n.toLocaleString('pt-BR');
       if(inc&&!pid)try{sessionStorage.setItem(key,'1')}catch(e){}
     }).catch(()=>{if(!alive)return;if(o.preview||o.embed)span.textContent='0';else v.remove()});
