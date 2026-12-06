@@ -1875,7 +1875,7 @@ async function catboxUpload(file){
 async function addCatbox(file){
   if(file.size>MAX_BIG){toast('Arquivo grande demais (máximo 100 MB)');return null}
   try{toast('Enviando para o Catbox… pode demorar',60000);const u=await catboxUpload(file);toast('Pronto: link colado no campo');return u}
-  catch(e){toast('⚠ Não foi possível enviar: '+e.message+'. Envie em catbox.moe e cole o link aqui',9000);return null}
+  catch(e){toast('⚠ Não foi possível enviar: '+e.message+'. Envie em CATBOX.MOE e cole o link aqui',9000);return null}
 }
 async function addAvatar(file){
   const online_=!!(session&&session.online),still=/^image\/(png|jpe?g|webp|avif|bmp)$/i.test(file.type||EXT[extOf(file.name)]||'');
