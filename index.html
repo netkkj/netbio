@@ -31,6 +31,7 @@ body.lock{overflow:hidden}
 .a-tabs button{padding:9px;border-radius:10px;font-weight:600;color:#9a9aab}.a-tabs button.on{background:rgba(255,255,255,.1);color:#fff}
 .a-msg{min-height:1.2em;font-size:.88rem;color:#fda4af}.a-msg.ok{color:#6ee7b7}
 .a-note{font-size:.85rem;color:#9a9aab}
+.save-end{display:grid;gap:8px;padding:8px 0 4px}.save-end .btn{width:100%;justify-content:center;padding:.95em 1em}.save-end small{text-align:center;color:#6e6e82;font-size:.76rem}
 .a-link{justify-self:start;padding:0;background:none;border:0;cursor:pointer;font-size:.88rem;color:#9a9aab;text-decoration:underline;text-underline-offset:3px;transition:color .3s}.a-link:hover{color:#fff}
 .btn:disabled{opacity:.5;pointer-events:none}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -150,9 +151,9 @@ footer{max-width:1060px;margin:0 auto;padding:46px 20px 60px;display:flex;justif
 .pf{position:relative;width:100%;height:100%;overflow:hidden;background:var(--base,#050507);color:var(--tx,#fff);font-family:var(--font,'Outfit'),system-ui,sans-serif;isolation:isolate;-webkit-tap-highlight-color:transparent}
 .pf-bg{position:absolute;inset:0;z-index:0;overflow:hidden}
 .pf-bg .blob{opacity:.5}
-.pf-bg .blob:nth-child(1){width:75%;aspect-ratio:1;left:-20%;top:-25%;background:var(--c1);--dx:18%;--dy:12%}
-.pf-bg .blob:nth-child(2){width:65%;aspect-ratio:1;right:-18%;top:10%;background:var(--c2);--dx:-14%;--dy:16%;animation-duration:30s}
-.pf-bg .blob:nth-child(3){width:60%;aspect-ratio:1;left:15%;bottom:-30%;background:var(--c3);--dx:12%;--dy:-14%;animation-duration:27s}
+.pf-bg .blob:nth-child(1){height:max(75%,75cqw);width:auto;aspect-ratio:1;left:-20%;top:-25%;background:var(--c1);--dx:18%;--dy:12%}
+.pf-bg .blob:nth-child(2){height:max(65%,65cqw);width:auto;aspect-ratio:1;right:-18%;top:10%;background:var(--c2);--dx:-14%;--dy:16%;animation-duration:30s}
+.pf-bg .blob:nth-child(3){height:max(60%,60cqw);width:auto;aspect-ratio:1;left:15%;bottom:-30%;background:var(--c3);--dx:12%;--dy:-14%;animation-duration:27s}
 .pf-media{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;animation:kb 28s ease-in-out infinite alternate;will-change:transform}
 @keyframes kb{to{transform:scale(1.07) translate3d(-1.5%,-1%,0)}}
 .pf-shade{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.15),rgba(0,0,0,.62));pointer-events:none}
@@ -1647,6 +1648,7 @@ let cfg=load()||clean(DEFAULT);
 const base=()=>location.href.split('#')[0];
 const forLink=()=>{const c=JSON.parse(JSON.stringify(clean(cfg)).replace(/up:[a-z0-9]+/g,''));c.css='';return c};
 const localOnly=()=>!!cfg.css||/up:[a-z0-9]+/.test(JSON.stringify(clean(cfg)));
+const profileUrl=()=>base()+'#/u/'+session.id;
 const shareUrl=async()=>base()+'#/p/'+await enc(forLink());
 let shareCache='',shareN=0;
 async function refreshShare(){const n=++shareN,u=await shareUrl();if(n===shareN)shareCache=u}
@@ -1743,8 +1745,9 @@ function buildEditor(){
      `<div class="row"><div class="fld"><label>Cor do nome</label><input type="color" data-k="nameColor"></div><button class="btn sm" type="button" id="no-nc">Usar o efeito</button></div>`+
      field('Tamanho do nome (0 = padrão)',`<input type="range" min="0" max="96" step="2" data-k="nameSize">`)+
      field('Tamanho dos ícones (0 = padrão)',`<input type="range" min="0" max="64" step="1" data-k="iconSize">`)+
-     field('CSS próprio',`<textarea data-k="css" maxlength="6000" rows="6" spellcheck="false" placeholder=".nm { letter-spacing: 4px }"></textarea>`,'Vale na prévia, em “Abrir perfil” e no site baixado. Não vai no link compartilhado.'),false)+
-   grp('Links',`<div id="links" class="gi" style="padding:0"></div><button class="btn sm" type="button" id="add-link">${ico('plus')} Adicionar link</button>`,true);
+     field('CSS próprio',`<textarea data-k="css" maxlength="6000" rows="6" spellcheck="false" placeholder=".nm { letter-spacing: 4px }"></textarea>`,'Vale na prévia e em “Abrir perfil”. Não vai no link compartilhado.'),false)+
+   grp('Links',`<div id="links" class="gi" style="padding:0"></div><button class="btn sm" type="button" id="add-link">${ico('plus')} Adicionar link</button>`,true)+
+   `<div class="save-end"><button class="btn pri" type="button" id="save-all">Salvar tudo no meu perfil</button><small>Seu perfil também é salvo sozinho enquanto você edita.</small></div>`;
 
   $$('.grp',side).forEach((g,i)=>{if(wasOpen[i]!==undefined)g.classList.toggle('open',wasOpen[i])});
   $$('.grp>button',side).forEach(b=>b.addEventListener('click',()=>b.parentElement.classList.toggle('open')));
@@ -1756,6 +1759,13 @@ function buildEditor(){
     apply({preset:i,bgType:'gradient',accent:c,curColor:c,boxColor:PRESETS[i][3],fx:any(FX)[0],nameFx:any(['shine','glitter','glow','rainbow']),cardStyle:any(['glass','outline','neon']),enter:any(['rise','zoom','slide','blur']),trans:any(['fade','zoom','slide','blur','flip'])},'Visual sorteado');
   });
   $('#reset').addEventListener('click',()=>{if(!confirm('Apagar seu perfil e começar do zero?'))return;cfg=clean(DEFAULT);apply({},'Perfil reiniciado')});
+  $('#save-all').addEventListener('click',async()=>{
+    if(!session){toast('Entre na sua conta para salvar no seu perfil');location.hash='#/conta';return}
+    const b=$('#save-all');b.disabled=true;setState('Salvando…');
+    try{jset(KEY,cfg);await flush();toast('Tudo salvo no seu perfil')}
+    catch(e){setState('Não salvou na conta: '+e.message);toast('Não salvou: '+e.message)}
+    b.disabled=false;
+  });
   $$('[data-k]',side).forEach(el=>{
     const k=el.dataset.k;
     if(el.type==='checkbox')el.checked=!!cfg[k];
@@ -1825,7 +1835,12 @@ async function copy(text){
   }
 }
 function wireEditorOnce(){
-  $('#b-copy').addEventListener('click',async()=>{toast(await copy(shareCache||await shareUrl())?(localOnly()?'Link copiado sem os arquivos enviados e o CSS':'Link copiado!'):'Não deu para copiar — copie pela barra do navegador')});
+  $('#b-copy').addEventListener('click',async()=>{
+    if(session&&session.online){
+      try{await flush()}catch(e){return toast('Não salvou na conta: '+e.message)}
+      return toast(await copy(profileUrl())?'Link do seu perfil copiado!':'Não deu para copiar — copie pela barra do navegador');
+    }
+    toast(await copy(shareCache||await shareUrl())?(localOnly()?'Link copiado sem os arquivos enviados e o CSS':'Link copiado!'):'Não deu para copiar — copie pela barra do navegador')});
   $('#b-open').addEventListener('click',()=>window.open(base()+'#/meu','_blank','noopener'));
   $$('.pv-tools button').forEach(b=>b.addEventListener('click',()=>{
     $$('.pv-tools button').forEach(x=>x.classList.toggle('on',x===b));
@@ -2107,7 +2122,7 @@ function setTab(c){
 function show(id){
   $$('.view').forEach(v=>{v.classList.remove('on')});
   const el=$('#v-'+id);void el.offsetWidth;el.classList.add('on');
-  document.body.classList.toggle('lock',id!=='landing');
+  document.body.classList.toggle('lock',id!=='landing'&&id!=='account');
 }
 function route(){
   const hs=location.hash||'#/';
@@ -2121,6 +2136,12 @@ function route(){
   if(SITE||hsh==='#/meu'){
     const c=clean(SITE?SITE.config:load()||cfg);show('profile');setTab(c);document.title=c.tabTitle.trim()||c.name;
     current=renderProfile($('#pf-root'),c,{own:true});
+  }else if((m=hsh.match(/^#\/u\/([0-9a-f-]{36})$/i))){
+    show('profile');$('#pf-root').innerHTML='';
+    api('/rest/v1/perfis?select=config&id=eq.'+m[1]).then(r=>{
+      if(my!==routeN)return;if(!r||!r[0]||!r[0].config)throw 0;
+      const c=clean(r[0].config);setTab(c);document.title=c.tabTitle.trim()||c.name;current=renderProfile($('#pf-root'),c,{});
+    }).catch(()=>{if(my!==routeN)return;toast('Perfil não encontrado');location.hash='#/'});
   }else if((m=hsh.match(/^#\/p\/(~?[\w-]+)$/))){
     show('profile');$('#pf-root').innerHTML='';
     dec(m[1]).then(raw=>{if(my!==routeN)return;const c=clean(raw);setTab(c);current=renderProfile($('#pf-root'),c,{})})
