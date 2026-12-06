@@ -6,7 +6,7 @@
 <title>NetBio — Todos os seus links em uma página só sua</title>
 <meta name="description" content="Crie uma página de bio com fundo animado, música, efeitos e todos os seus links. Grátis e sem anúncios.">
 <meta name="theme-color" content="#050507">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b5cf6'/%3E%3Cstop offset='1' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath d='M20 46V18l24 28V18' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='.55' stop-color='%23b44cf0'/%3E%3Cstop offset='1' stop-color='%23ff4f9a'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.32'/%3E%3Cstop offset='.55' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect width='64' height='64' rx='16' fill='url(%23s)'/%3E%3Crect x='.75' y='.75' width='62.5' height='62.5' rx='15.25' fill='none' stroke='%23fff' stroke-opacity='.22' stroke-width='1.5'/%3E%3Cg transform='translate(-1.5 1.5)'%3E%3Cpath d='M15 50V25l24 25V25' fill='none' stroke='%232a0a4a' stroke-opacity='.28' stroke-width='7' stroke-linecap='round' stroke-linejoin='round' transform='translate(0 2)'/%3E%3Cpath d='M15 50V25l24 25V25' fill='none' stroke='%23fff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M47 8l2.2 6.8L56 17l-6.8 2.2L47 26l-2.2-6.8L38 17l6.8-2.2z' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600;700&family=Outfit:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Sora:wght@500;700&family=Poppins:wght@400;600;700&family=Inter:wght@400;600;700&family=Nunito:wght@400;600;700&family=Orbitron:wght@500;700&family=Caveat:wght@600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -31,6 +31,7 @@ body.lock{overflow:hidden}
 .a-tabs button{padding:9px;border-radius:10px;font-weight:600;color:#9a9aab}.a-tabs button.on{background:rgba(255,255,255,.1);color:#fff}
 .a-msg{min-height:1.2em;font-size:.88rem;color:#fda4af}.a-msg.ok{color:#6ee7b7}
 .a-note{font-size:.85rem;color:#9a9aab}
+.a-link{justify-self:start;padding:0;background:none;border:0;cursor:pointer;font-size:.88rem;color:#9a9aab;text-decoration:underline;text-underline-offset:3px;transition:color .3s}.a-link:hover{color:#fff}
 .btn:disabled{opacity:.5;pointer-events:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0}
@@ -468,7 +469,6 @@ footer{max-width:1060px;margin:0 auto;padding:46px 20px 60px;display:flex;justif
   .ed-top .st{margin-left:auto;text-align:right;line-height:1.2;max-width:55%}
   .ed-acts{width:100%;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
   .ed-acts .btn{flex:none;min-height:38px}
-  #b-site{order:-1}
   .ed-side{min-width:0;padding:12px 12px calc(96px + env(safe-area-inset-bottom))}
   .ed-prev{min-height:0}
   .mtabs{bottom:calc(14px + env(safe-area-inset-bottom))!important}
@@ -578,7 +578,7 @@ input[type=range]{width:100%;accent-color:var(--a)}
   <div class="l-grain" aria-hidden="true"></div>
   <div class="l-wrap">
     <nav class="nav">
-      <a class="logo" href="#/"><b><svg class="i" viewBox="0 0 24 24"><path d="M6 19V5l12 14V5"/></svg></b>NetBio</a>
+      <a class="logo" href="#/"><b><svg class="i" viewBox="0 0 24 24"><path d="M5 19V10l8 9V10"/><path d="M18 2.6l1.1 2.9 2.9 1.1-2.9 1.1L18 10.6l-1.1-2.9-2.9-1.1 2.9-1.1z" fill="#fff" stroke="none"/></svg></b>NetBio</a>
       <div class="nav-links"><a href="#recursos">Recursos</a><a href="#como">Como funciona</a><a href="#faq">Perguntas</a></div>
       <div class="nav-cta"><a class="btn sm" id="nav-acc" href="#/conta">Entrar</a><a class="btn sm" id="btn-mine" href="#/editor" hidden>Meu perfil</a><a class="btn sm pri" href="#/editor">Criar grátis</a></div>
     </nav>
@@ -646,7 +646,7 @@ input[type=range]{width:100%;accent-color:var(--a)}
 <!-- ============ CONTA ============ -->
 <div id="v-account" class="view">
   <div class="a-wrap">
-    <a class="logo" href="#/"><b><svg class="i" viewBox="0 0 24 24"><path d="M6 19V5l12 14V5"/></svg></b>NetBio</a>
+    <a class="logo" href="#/"><b><svg class="i" viewBox="0 0 24 24"><path d="M5 19V10l8 9V10"/><path d="M18 2.6l1.1 2.9 2.9 1.1-2.9 1.1L18 10.6l-1.1-2.9-2.9-1.1 2.9-1.1z" fill="#fff" stroke="none"/></svg></b>NetBio</a>
     <div class="a-card" id="acc"></div>
   </div>
 </div>
@@ -655,18 +655,14 @@ input[type=range]{width:100%;accent-color:var(--a)}
 <div id="v-editor" class="view">
   <div class="ed" id="ed">
     <div class="ed-top">
-      <a class="logo" href="#/"><b><svg class="i" viewBox="0 0 24 24"><path d="M6 19V5l12 14V5"/></svg></b>NetBio</a>
+      <a class="logo" href="#/"><b><svg class="i" viewBox="0 0 24 24"><path d="M5 19V10l8 9V10"/><path d="M18 2.6l1.1 2.9 2.9 1.1-2.9 1.1L18 10.6l-1.1-2.9-2.9-1.1 2.9-1.1z" fill="#fff" stroke="none"/></svg></b>NetBio</a>
       <span class="st"><i></i> <span id="st-text">Salvo automaticamente</span></span>
       <span class="sp"></span>
       <div class="ed-acts">
         <a class="btn sm" id="b-acc" href="#/conta">Conta</a>
-        <button class="btn sm" id="b-import">Importar</button>
-        <button class="btn sm" id="b-export">Exportar</button>
         <button class="btn sm" id="b-open">Abrir perfil</button>
         <button class="btn sm" id="b-copy">Copiar link</button>
-        <button class="btn sm pri" id="b-site">Baixar meu site</button>
       </div>
-      <input type="file" id="f-import" accept="application/json" hidden>
     </div>
     <aside class="ed-side" id="ed-side"></aside>
     <section class="ed-prev">
@@ -692,8 +688,6 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
    NUNCA cole a chave secreta (service_role). */
 const NUVEM={url:'https://aemkmbnxodlgxmgaglsu.supabase.co',chave:'sb_publishable_68tkC97apPWYBBjurShWhg_9Q_pFDK8'};
 
-/* cópia da página antes de qualquer mudança: base do “Baixar meu site” */
-const SOURCE='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- ícones (traço) ---------- */
@@ -1643,17 +1637,6 @@ function drawStickers(){
   box.append(h('small','hint',{text:'Na prévia, você também pode arrastar o adesivo com o mouse.'}),box.children.length?'':'',ad);
 }
 
-/* ---------- baixar o site pronto (um único arquivo) ---------- */
-async function buildSite(){
-  const config=clean(cfg),data=JSON.stringify({config,files:await packFiles(config)}).replace(/</g,'\\u003c');
-  const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const title=esc(config.tabTitle.trim()||config.name),desc=esc(config.bio.split('|')[0]||config.name);
-  let html=SOURCE.replace(/<title>[\s\S]*?<\/title>/,()=>'<title>'+title+'</title>').replace(/(<meta name="description" content=")[^"]*/,(m,a)=>a+desc);
-  const at=html.lastIndexOf('<scr'+"ipt>\n'use strict'");
-  return html.slice(0,at)+'<scr'+'ipt type="application/json" id="my-site">'+data+'</scr'+'ipt>\n'+html.slice(at);
-}
-function download(name,blob){const a=h('a','',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
-
 /* ============================================================
    ESTADO + EDITOR
    ============================================================ */
@@ -1697,7 +1680,7 @@ function buildEditor(){
   const wasOpen=$$('.grp',side).map(g=>g.classList.contains('open'));
   side.innerHTML=
    grp('Estilo',
-     `<div class="btns"><button class="btn sm" type="button" data-style="card">Cartão de vidro</button><button class="btn sm pri" type="button" data-style="clean">Minimalista âmbar</button><button class="btn sm" type="button" data-style="neon">Neon</button><button class="btn sm" type="button" data-style="mono">Preto e branco</button><button class="btn sm" type="button" data-style="sakura">Sakura</button><button class="btn sm" type="button" id="rnd">Surpreenda-me</button><button class="btn sm" type="button" id="reset">Recomeçar</button></div><small style="color:#6e6e82;font-size:.76rem">Aplica um conjunto de ajustes de uma vez. Depois você pode mudar cada item nos grupos abaixo.</small>`,true)+
+     `<div class="btns"><button class="btn sm" type="button" data-style="card">Cartão de vidro</button><button class="btn sm" type="button" data-style="clean">Minimalista âmbar</button><button class="btn sm" type="button" data-style="neon">Neon</button><button class="btn sm" type="button" data-style="mono">Preto e branco</button><button class="btn sm" type="button" data-style="sakura">Sakura</button><button class="btn sm" type="button" id="rnd">Surpreenda-me</button><button class="btn sm" type="button" id="reset">Recomeçar</button></div><small style="color:#6e6e82;font-size:.76rem">Aplica um conjunto de ajustes de uma vez. Depois você pode mudar cada item nos grupos abaixo.</small>`,true)+
    grp('Perfil',
      field('Nome de usuário',`<input class="in-t" data-k="username" maxlength="24" spellcheck="false">`)+
      field('Nome de exibição',`<input class="in-t" data-k="name" maxlength="40">`)+
@@ -1842,18 +1825,8 @@ async function copy(text){
   }
 }
 function wireEditorOnce(){
-  $('#b-copy').addEventListener('click',async()=>{toast(await copy(shareCache||await shareUrl())?(localOnly()?'Link copiado sem os arquivos enviados e o CSS. Para levar tudo, use “Baixar meu site”':'Link copiado!'):'Não deu para copiar — copie pela barra do navegador')});
+  $('#b-copy').addEventListener('click',async()=>{toast(await copy(shareCache||await shareUrl())?(localOnly()?'Link copiado sem os arquivos enviados e o CSS':'Link copiado!'):'Não deu para copiar — copie pela barra do navegador')});
   $('#b-open').addEventListener('click',()=>window.open(base()+'#/meu','_blank','noopener'));
-  $('#b-export').addEventListener('click',async()=>{
-    const c=clean(cfg);download(`netbio-${c.username}.json`,new Blob([JSON.stringify({...c,files:await packFiles(c)})],{type:'application/json'}));toast('Cópia de segurança salva');
-  });
-  $('#b-site').addEventListener('click',async()=>{download('index.html',new Blob([await buildSite()],{type:'text/html'}));toast('Site baixado com seus arquivos dentro')});
-  $('#b-import').addEventListener('click',()=>$('#f-import').click());
-  $('#f-import').addEventListener('change',e=>{
-    const f=e.target.files[0];if(!f)return;const r=new FileReader();
-    r.onload=async()=>{try{const raw=JSON.parse(r.result);await unpackFiles(raw.files,true);cfg=clean(raw);save();buildEditor();drawPreview();toast('Perfil importado')}catch(_){toast('Arquivo inválido')}};
-    r.readAsText(f);e.target.value='';
-  });
   $$('.pv-tools button').forEach(b=>b.addEventListener('click',()=>{
     $$('.pv-tools button').forEach(x=>x.classList.toggle('on',x===b));
     $('#pv-frame').classList.toggle('mob',b.dataset.d==='mob');
@@ -1872,6 +1845,7 @@ function wireEditorOnce(){
    Vazia: contas só neste navegador.
    ============================================================ */
 const online=()=>!!(NUVEM.url&&NUVEM.chave);
+const siteUrl=()=>location.origin+location.pathname;
 const SKEY='netbio:session',AKEY='netbio:accounts',DKEY='netbio:dirty';
 const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const jset=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
@@ -1954,7 +1928,7 @@ function checkFields(name,email,pass){
 async function signUp(name,email,pass){
   email=normMail(email);name=name.trim().slice(0,40);checkFields(name,email,pass);
   if(online()){
-    const j=await api('/auth/v1/signup',{method:'POST',body:{email,password:pass,data:{name}}});
+    const j=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(siteUrl()),{method:'POST',body:{email,password:pass,data:{name}}});
     if(!j.access_token)return'Conta criada. Abra o link que enviamos para o seu e-mail e depois entre.';
     setSession(fromAuth(j));cfg.name=name;await adopt(null,name);
   }else{
@@ -2009,6 +1983,8 @@ async function changeLogin(current,email,pass){
 
 /* ---------- tela ---------- */
 let authTab='in';
+let recov='';
+{const hp=new URLSearchParams(location.hash.slice(1));if(hp.get('access_token')&&hp.get('type')==='recovery')recov=hp.get('access_token')}
 const input=(name,label,type,auto,value)=>h('div','fld',[h('label','',{text:label,for:'a-'+name}),h('input','in-t',{id:'a-'+name,name,type,autocomplete:auto,required:'',maxlength:name==='name'?'40':'120',...(value!==undefined?{value}:{})})]);
 function form(title,fields,button,run){
   const msg=h('div','a-msg',{role:'alert'}),bt=h('button','btn pri',{type:'submit',text:button}),f=h('form','a-form',{novalidate:''},[title?h('h2','',{text:title}):null,...fields,bt,msg]);
@@ -2023,13 +1999,38 @@ function form(title,fields,button,run){
 function drawAccount(){
   const box=$('#acc');box.innerHTML='';
   const where=h('p','a-note',{text:online()?'Sua conta e seu perfil ficam salvos no servidor. Arquivos enviados continuam só neste navegador.':'Conta salva apenas neste navegador: não abre em outro aparelho e some se os dados do navegador forem apagados.'});
+  if(recov){
+    const f=form('',[input('pass','Nova senha (mínimo 8 caracteres)','password','new-password'),input('again','Repita a nova senha','password','new-password')],'Salvar nova senha',async d=>{
+      if(d.pass!==d.again)fail('As senhas não são iguais');checkFields(null,null,d.pass);
+      try{await api('/auth/v1/user',{method:'PUT',token:recov,body:{password:d.pass}})}
+      catch(e){if(/expired|invalid|jwt/i.test(e.message))fail('Esse link expirou. Peça um novo em “Esqueceu a senha?”');throw e}
+      recov='';authTab='in';toast('Senha alterada. Entre com a nova senha');drawAccount();
+    });
+    const cancel=h('button','a-link',{type:'button',text:'Cancelar'});
+    cancel.addEventListener('click',()=>{recov='';drawAccount()});
+    box.append(h('h1','',{text:'Criar nova senha'}),h('p','a-note',{text:'Escolha uma senha nova para a sua conta.'}),f,cancel);
+    return;
+  }
+  if(!session&&authTab==='forgot'){
+    const f=form('',[input('email','E-mail da conta','email','email')],'Enviar link',async d=>{
+      const m=normMail(d.email);checkFields(null,m,null);
+      await api('/auth/v1/recover?redirect_to='+encodeURIComponent(siteUrl()),{method:'POST',body:{email:m}});
+      return'Se esse e-mail tiver conta, enviamos um link para criar uma nova senha. Confira também o spam.';
+    });
+    const back=h('button','a-link',{type:'button',text:'Voltar para entrar'});
+    back.addEventListener('click',()=>{authTab='in';drawAccount()});
+    box.append(h('h1','',{text:'Recuperar senha'}),h('p','a-note',{text:'Digite o e-mail da conta e enviamos um link para criar uma nova senha.'}),f,back);
+    return;
+  }
   if(!session){
     const tabs=h('div','a-tabs');
     [['in','Entrar'],['up','Criar conta']].forEach(([k,t])=>{const b=h('button',authTab===k?'on':'',{type:'button',text:t});b.addEventListener('click',()=>{authTab=k;drawAccount()});tabs.append(b)});
     const f=authTab==='up'
       ?form('',[input('name','Nome (aparece na sua bio)','text','name'),input('email','E-mail','email','email'),input('pass','Senha (mínimo 8 caracteres)','password','new-password')],'Criar conta',async d=>{const m=await signUp(d.name,d.email,d.pass);if(m)return m;toast('Conta criada');location.hash='#/editor'})
       :form('',[input('email','E-mail','email','email'),input('pass','Senha','password','current-password')],'Entrar',async d=>{await signIn(d.email,d.pass);toast('Bem-vindo de volta');location.hash='#/editor'});
-    box.append(h('h1','',{text:authTab==='up'?'Criar sua conta':'Entrar na conta'}),tabs,f,where);
+    const fg=h('button','a-link',{type:'button',text:'Esqueceu a senha?'});
+    fg.addEventListener('click',()=>{authTab='forgot';drawAccount()});
+    box.append(h('h1','',{text:authTab==='up'?'Criar sua conta':'Entrar na conta'}),tabs,f,...(authTab==='in'&&online()?[fg]:[]),where);
     return;
   }
   const out=h('button','btn',{type:'button',text:'Sair da conta'});
@@ -2056,10 +2057,10 @@ const FEATS=[
  ['check','22 tipos de bloco','Monte cada página como quiser e reordene quando quiser.'],
  ['heart','Conta opcional e grátis','Crie com nome, e-mail e senha, ou use sem cadastro. Sem plano Pro e sem anúncios.']
 ];
-const FREE=['Todos os fundos e efeitos','Música e tela de entrada','Até 24 links, 8 abas e 22 tipos de bloco','Exportar e importar seu perfil','Prévia em desktop e celular'];
+const FREE=['Todos os fundos e efeitos','Música e tela de entrada','Até 24 links, 8 abas e 22 tipos de bloco','Prévia em desktop e celular'];
 const FAQ=[
- ['Como publico minha bio?','No editor, use “Baixar meu site” para levar tudo, inclusive os arquivos enviados, ou “Copiar link” para um perfil feito só com links.'],
- ['Onde meus dados ficam salvos?',NUVEM.url?'Sem conta, no seu navegador. Com conta, o perfil também fica salvo no servidor. Arquivos enviados ficam só no navegador.':'No seu próprio navegador e no link ou arquivo que você compartilha.'],
+ ['Como publico minha bio?','No editor, clique em “Copiar link” e cole onde quiser. Arquivos enviados ficam só no seu navegador e não vão no link; para imagens, músicas e vídeos, use links diretos.'],
+ ['Onde meus dados ficam salvos?',NUVEM.url?'Sem conta, no seu navegador. Com conta, o perfil também fica salvo no servidor. Arquivos enviados ficam só no navegador.':'No seu próprio navegador e no link que você compartilha.'],
  ['Preciso criar uma conta?','Não. A conta serve para guardar seu perfil e voltar a editar com e-mail e senha. Nome, e-mail e senha podem ser alterados em “Minha conta”.'],
  ['A música não toca. E agora?','Envie o arquivo de áudio ou use um link direto. Links de páginas, como YouTube ou Spotify, não funcionam como áudio de fundo.'],
  ['Como coloco um vídeo de fundo?','No campo “URL do fundo”, envie um vídeo ou cole o link direto de um .mp4 ou .webm.'],
@@ -2143,7 +2144,7 @@ buildLanding();wireEditorOnce();
   if(SITE)await unpackFiles(SITE.files,false);else await Promise.race([loadFiles(),new Promise(r=>setTimeout(r,2500))]);
   if(!SITE)await Promise.race([pullOnStart(),new Promise(r=>setTimeout(r,4000))]);
   const back=location.hash.match(/^#(access_token|error|message)=/);
-  if(back&&!SITE){history.replaceState(null,'',location.pathname+location.search+'#/conta');authTab='in';toast(back[1]==='error'?'Esse link expirou ou já foi usado':'E-mail confirmado. Entre na sua conta')}
+  if(back&&!SITE){history.replaceState(null,'',location.pathname+location.search+'#/conta');authTab='in';toast(back[1]==='error'?'Esse link expirou ou já foi usado':recov?'Defina sua nova senha':'E-mail confirmado. Entre na sua conta')}
   addEventListener('hashchange',route);route();
 })();
 </script>
