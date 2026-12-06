@@ -1829,10 +1829,10 @@ function shrinkImage(file){
 async function cloudUpload(file){
   const ext=extOf(file.name)||'bin',path=session.id+'/'+Date.now().toString(36)+'.'+ext,root=NUVEM.url.replace(/\/+$/,'');
   let r;
-  try{r=await fetch(root+'/storage/v1/object/netbio/'+path,{method:'POST',headers:{apikey:NUVEM.chave,Authorization:'Bearer '+await token(),'Content-Type':EXT[ext]||file.type||'application/octet-stream','x-upsert':'true'},body:file})}
+  try{r=await fetch(root+'/storage/v1/object/netbio/'+path,{method:'POST',headers:{apikey:NUVEM.chave,Authorization:'Bearer '+await token(),'Content-Type':EXT[ext]||file.type||'application/octet-stream','x-upsert':'false'},body:file})}
   catch(e){fail('Sem conexão com o servidor')}
   if(!r.ok){let m='';try{const j=await r.json();m=j.message||j.error||''}catch(e){}
-    fail(/bucket not found/i.test(m)?'O bucket "netbio" não existe no Supabase Storage':/row-level security|unauthorized|violates/i.test(m)?'O Supabase bloqueou o envio (faltam as políticas do bucket "netbio")':/too large|payload|size|exceed/i.test(m)||r.status===413?'O arquivo passou do limite de tamanho do Supabase':'O servidor não aceitou o arquivo ('+r.status+(m?': '+m.slice(0,80):'')+')')}
+    fail(/bucket not found/i.test(m)?'O bucket "netbio" não existe no Supabase Storage':/row-level security|unauthorized|violates/i.test(m)?'O Supabase bloqueou o envio ('+(m||r.status).toString().slice(0,70)+')':/too large|payload|size|exceed/i.test(m)||r.status===413?'O arquivo passou do limite de tamanho do Supabase':'O servidor não aceitou o arquivo ('+r.status+(m?': '+m.slice(0,80):'')+')')}
   return root+'/storage/v1/object/public/netbio/'+path;
 }
 async function addBig(file){ /* vídeo e música: até 100 MB; na conta (qualquer aparelho) quando dá */
