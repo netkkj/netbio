@@ -1750,7 +1750,7 @@ function drawPages(){
    ARQUIVOS: enviados ficam no navegador (IndexedDB) como "up:id"
    ============================================================ */
 const MEM=new Map(); /* id -> {url,type,name,blob} */
-const MAX_FILE=25*1024*1024,MAX_BIG=50*1024*1024;
+const MAX_FILE=25*1024*1024,MAX_BIG=100*1024*1024;
 const EXT={png:'image/png',apng:'image/apng',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',avif:'image/avif',svg:'image/svg+xml',bmp:'image/bmp',ico:'image/x-icon',mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',ogv:'video/ogg',mov:'video/quicktime',mp3:'audio/mpeg',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',wav:'audio/wav',m4a:'audio/mp4',aac:'audio/aac',flac:'audio/flac',ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2'};
 const extOf=n=>(String(n).split(/[?#]/)[0].match(/\.([a-z0-9]+)$/i)||[,''])[1].toLowerCase();
 const ACCEPT={visual:'image/*,video/*',image:'image/*',audio:'audio/*',font:'.ttf,.otf,.woff,.woff2',any:''};
@@ -1847,11 +1847,35 @@ async function cloudUpload(file){
     fail(/bucket not found/i.test(m)?'O bucket "netbio" não existe no Supabase Storage':/row-level security|unauthorized|violates/i.test(m)?'O Supabase bloqueou o envio ('+(m||r.status).toString().slice(0,70)+')':/too large|payload|size|exceed/i.test(m)||r.status===413?'O arquivo passou do limite de tamanho do Supabase':'O servidor não aceitou o arquivo ('+r.status+(m?': '+m.slice(0,80):'')+')')}
   return root+'/storage/v1/object/public/netbio/'+path;
 }
-async function addBig(file){ /* vídeo e música: até 100 MB; na conta (qualquer aparelho) quando dá */
-  if(file.size>MAX_BIG){toast('Arquivo grande demais (máximo 50 MB)');return null}
-  if(!(session&&session.online)){const v=await addFile(file,MAX_BIG,true);if(v)toast('⚠ Sem conta logada: o arquivo ficou só neste navegador',7000);return v}
-  try{toast('Enviando… arquivos grandes podem demorar');const u=await cloudUpload(file);toast('Arquivo salvo na sua conta');return u}
-  catch(e){const v=await addFile(file,MAX_BIG,true);if(v)toast('⚠ NÃO foi para a conta: '+e.message+'. Ficou só neste navegador',7000);return v}
+/* ---------- vídeo e música: envio para o Catbox (hospedagem gratuita, sem anúncio, link direto) ---------- */
+const CATBOX_API='https://catbox.moe/user/api.php';
+const CATBOX_PROXY=''; /* opcional: endereço do Worker da Cloudflare (netbio-catbox-worker.js), usado se o navegador bloquear o envio direto */
+async function catboxUpload(file){
+  const fd=new FormData();fd.append('reqtype','fileupload');fd.append('fileToUpload',file,file.name);
+  let t='';
+  try{
+    if(CATBOX_PROXY){
+      if(!(session&&session.online))fail('Entre na sua conta para enviar arquivos');
+      const r=await fetch(CATBOX_PROXY.replace(/\/+$/,'')+'/upload',{method:'POST',headers:{Authorization:'Bearer '+await token()},body:fd});
+      let j=null;try{j=await r.json()}catch(e){}
+      if(!r.ok||!j||!j.url)fail('O servidor de envio recusou ('+((j&&j.error)||r.status)+')');
+      t=j.url;
+    }else{
+      const r=await fetch(CATBOX_API,{method:'POST',body:fd});
+      t=(await r.text()).trim();
+      if(!r.ok)fail('O Catbox recusou o envio ('+r.status+')');
+    }
+  }catch(e){
+    if(e instanceof TypeError)fail(CATBOX_PROXY?'Sem conexão com o servidor de envio':'o navegador bloqueou o envio direto ao Catbox (CORS)');
+    throw e;
+  }
+  if(!/^https:\/\/files\.catbox\.moe\/[\w.-]+$/.test(t))fail('resposta inesperada do Catbox: '+t.slice(0,60));
+  return t;
+}
+async function addCatbox(file){
+  if(file.size>MAX_BIG){toast('Arquivo grande demais (máximo 100 MB)');return null}
+  try{toast('Enviando para o Catbox… pode demorar',60000);const u=await catboxUpload(file);toast('Pronto: link colado no campo');return u}
+  catch(e){toast('⚠ Não foi possível enviar: '+e.message+'. Envie em catbox.moe e cole o link aqui',9000);return null}
 }
 async function addAvatar(file){
   const online_=!!(session&&session.online),still=/^image\/(png|jpe?g|webp|avif|bmp)$/i.test(file.type||EXT[extOf(file.name)]||'');
@@ -1870,7 +1894,7 @@ function mediaControl(get,set,kind,label,linkOnly,cloud){
   inp.addEventListener('focus',()=>{if(upId(get())||/^data:/.test(get()))inp.select()});
   inp.addEventListener('input',()=>{if(/^📎/.test(inp.value))return;set(inp.value.trim())});
   up.addEventListener('click',()=>file.click());
-  file.addEventListener('change',async()=>{const f=file.files[0];file.value='';if(!f)return;const v=await(cloud==='big'?addBig(f):cloud?addAvatar(f):addFile(f));if(v){set(v);show()}});
+  file.addEventListener('change',async()=>{const f=file.files[0];file.value='';if(!f)return;const v=await(cloud==='catbox'?addCatbox(f):cloud?addAvatar(f):addFile(f));if(v){set(v);show()}});
   inp.style.flex='1';show();linkOnly?wrap.append(inp,del):wrap.append(inp,up,del,file);return wrap;
 }
 
@@ -1970,7 +1994,7 @@ function buildEditor(){
    grp('Aparência',
      `<div class="fld"><span class="lab">Fundo animado</span><div class="pre" id="presets"></div></div>`+
      field('Tipo de fundo',opts('bgType',[['gradient','Gradiente animado'],['image','Imagem / GIF'],['video','Vídeo'],['color','Cor sólida']]))+
-     field('URL do fundo',`<input class="in-t" data-k="bgUrl" placeholder="https://… ou fundo.mp4">`,'Imagem, GIF ou vídeo, só por link. Aceita link do YouTube (youtu.be/…, youtube.com/watch…). Links de página do Giphy são convertidos; de outros sites, use o link direto do arquivo.')+
+     field('URL do fundo',`<input class="in-t" data-k="bgUrl" placeholder="https://… ou fundo.mp4">`,'Imagem, GIF ou vídeo: cole um link ou use Enviar (até 100 MB; o arquivo vai para o Catbox e o link entra sozinho). Aceita link do YouTube (youtu.be/…, youtube.com/watch…). Links de página do Giphy são convertidos; de outros sites, use o link direto do arquivo.')+
      `<div class="row"><div class="fld" style="flex:1"><label>Vídeo começa em</label><input class="in-t" data-k="bgStart" maxlength="10" placeholder="0:00" inputmode="numeric" autocomplete="off"></div><div class="fld" style="flex:1"><label>Vídeo termina em</label><input class="in-t" data-k="bgEnd" maxlength="10" placeholder="fim do vídeo" autocomplete="off"></div></div><small class="hint">Só para vídeo, que começa junto com a música quando o visitante clica na tela inicial. Use minutos:segundos (1:30) ou só segundos (90). O trecho escolhido repete em loop.</small>`+
      field('Qualidade do vídeo',opts('bgQuality',[['auto','Automática (melhor para a tela)'],['360','360p (leve)'],['480','480p'],['720','720p (HD)'],['1080','1080p (Full HD)']]),'Vale para vídeos do YouTube. Menor qualidade carrega mais rápido e gasta menos internet. Em vídeo enviado ou link direto, a qualidade é a do próprio arquivo.')+
      tog('bgFade','Esmaecer no começo e no fim do trecho')+
@@ -2003,7 +2027,7 @@ function buildEditor(){
      tog('tilt','Cartão 3D que segue o mouse')+tog('glow','Brilho que segue o cursor')+tog('typing','Bio digitada')+tog('splash','Tela “clique para entrar”')+
      field('Texto da tela inicial',`<input class="in-t" data-k="splashText" maxlength="40">`),false)+
    grp('Música',
-     field('Link do áudio',`<input class="in-t" data-k="music" placeholder="https://youtu.be/… ou https://…/musica.mp3">`,'Link do YouTube (youtu.be/…) ou link direto de arquivo MP3, OGG, WAV, M4A, AAC, FLAC ou Opus. Toca sozinha quando o visitante clica na tela inicial. Deixe começo e fim vazios para tocar a música inteira.')+
+     field('Link do áudio',`<input class="in-t" data-k="music" placeholder="https://youtu.be/… ou https://…/musica.mp3">`,'Cole um link (YouTube ou link direto) ou use Enviar com um arquivo MP3, OGG, WAV, M4A, AAC, FLAC ou Opus (até 100 MB; vai para o Catbox e o link entra sozinho). Toca sozinha quando o visitante clica na tela inicial. Deixe começo e fim vazios para tocar a música inteira.')+
      `<div class="row"><div class="fld" style="flex:1"><label>Música começa em</label><input class="in-t" data-k="musicStart" maxlength="10" placeholder="0:00" inputmode="numeric" autocomplete="off"></div><div class="fld" style="flex:1"><label>Música termina em</label><input class="in-t" data-k="musicEnd" maxlength="10" placeholder="fim da música" autocomplete="off"></div></div><small class="hint">Use minutos:segundos (1:30) ou só segundos (90). O trecho escolhido repete em loop.</small>`+
      tog('musicFade','Esmaecer no começo e no fim do trecho'),false)+
    grp('Abas ao rolar a página',
@@ -2073,22 +2097,18 @@ function buildEditor(){
   });
 
   [['avatar','visual'],['avFrame','image'],['bgUrl','visual'],['music','audio'],['curImg','image'],['fontUrl','font']].forEach(([k,kind])=>{
-    const old=$(`[data-k=${k}]`,side),linkOnly=k==='bgUrl'||k==='music';
+    const old=$(`[data-k=${k}]`,side),big=k==='bgUrl'||k==='music';
     const ctl=mediaControl(()=>cfg[k],v=>{
       cfg[k]=v;
       if(k==='bgUrl'&&v){cfg.bgType=(ytId(v)||mediaKind(v)==='video')?'video':'image';$('[data-k=bgType]').value=cfg.bgType}
       if(k==='curImg'&&v){cfg.cursor='image';$('[data-k=cursor]').value='image'}
-      if(linkOnly)upd();
+      if(big)upd();
       change();
-    },kind,k,linkOnly,k==='avatar');
+    },kind,k,false,big?'catbox':k==='avatar');
     /* aviso quando o link é do YouTube */
-    const note=h('small','hint',{text:'Links do YouTube podem mostrar anúncios (o YouTube controla isso e o site não consegue bloquear). Para não ter nenhum, use o link direto de um arquivo .mp3 ou .mp4.'});
-    /* sem link? gerar um no ScreenApp (envio manual, em outra aba) */
-    const gen=h('a','btn sm',{href:'https://screenapp.io/pt/features/video-to-url-link-converter',target:'_blank',rel:'noopener noreferrer',text:'Criar link com o ScreenApp ↗'});
-    const how=h('small','hint',{text:'Envie o arquivo lá, copie a URL do arquivo direto (termina em .mp4 ou .mp3) e cole no campo acima. Teste o perfil numa aba anônima.'});
-    const warn=h('small','hint',{text:'⚠ Este parece ser o link da página do ScreenApp, não do arquivo. Para tocar no perfil, use a URL do arquivo direto (termina em .mp4 ou .mp3).'});
-    const upd=()=>{note.hidden=!ytId(cfg[k]);warn.hidden=!(/screenapp\.io/i.test(cfg[k]||'')&&!/\.(mp4|m4v|webm|mov|mp3|ogg|oga|opus|wav|m4a|aac|flac)([?#]|$)/i.test(cfg[k]||''))};
-    if(linkOnly){upd();const box=h('div','',[ctl,note,warn,h('div','row',[gen]),how]);old.replaceWith(box)}else old.replaceWith(ctl);
+    const note=h('small','hint',{text:'Links do YouTube podem mostrar anúncios (o YouTube controla isso e o site não consegue bloquear). Para não ter nenhum, envie o arquivo .mp3 ou .mp4 pelo botão Enviar.'});
+    const upd=()=>{note.hidden=!ytId(cfg[k])};
+    if(big){upd();old.replaceWith(h('div','',[ctl,note]))}else old.replaceWith(ctl);
   });
   $('#no-nc').addEventListener('click',()=>{cfg.nameColor='';change()});
   drawStickers();
