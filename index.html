@@ -807,7 +807,7 @@ function clean(c){
     username:str(c.username,24).replace(/[^A-Za-z0-9_.-]/g,'')||d.username,
     name:str(c.name,40)||d.name, bio:str(c.bio,240), avatar:str(c.avatar,70000),
     bgType:['gradient','image','video','color'].includes(c.bgType)?c.bgType:'gradient',
-    preset:num(c.preset,0,PRESETS.length-1,0)|0, bgUrl:str(c.bgUrl,1000), bgStart:str(c.bgStart,10).trim(), bgEnd:str(c.bgEnd,10).trim(), bgFade:c.bgFade===true, bgQuality:['auto','360','480','720','1080'].includes(String(c.bgQuality))?String(c.bgQuality):'auto', accent:hex(c.accent),
+    preset:num(c.preset,0,PRESETS.length-1,0)|0, bgUrl:str(c.bgUrl,1000).replace(/^up:[a-z0-9]+$/,''), bgStart:str(c.bgStart,10).trim(), bgEnd:str(c.bgEnd,10).trim(), bgFade:c.bgFade===true, bgQuality:['auto','360','480','720','1080'].includes(String(c.bgQuality))?String(c.bgQuality):'auto', accent:hex(c.accent),
     blur:num(c.blur,0,40,d.blur), opacity:num(c.opacity,0,1,d.opacity), radius:num(c.radius,0,48,d.radius),
     font:FONTS[c.font]?c.font:'Outfit', fx:FX.some(f=>f[0]===c.fx)?c.fx:'stars',
     tilt:c.tilt!==false, glow:c.glow!==false, typing:c.typing!==false, splash:c.splash!==false,
@@ -1717,8 +1717,8 @@ async function unpackFiles(files,keep){
   }
 }
 /* controle do editor: campo de link + botão de envio */
-function mediaControl(get,set,kind,label){
-  const wrap=h('div','row'),inp=h('input','in-t',{placeholder:'cole um link ou envie','aria-label':label}),file=h('input','',{type:'file',accept:ACCEPT[kind]}),up=h('button','btn sm',{type:'button',text:'Enviar'});
+function mediaControl(get,set,kind,label,linkOnly){
+  const wrap=h('div','row'),inp=h('input','in-t',{placeholder:linkOnly?'cole um link (YouTube ou link direto)':'cole um link ou envie','aria-label':label}),file=h('input','',{type:'file',accept:ACCEPT[kind]}),up=h('button','btn sm',{type:'button',text:'Enviar'});
   file.hidden=true;
   const show=()=>{const v=get(),id=upId(v);inp.value=id?'📎 '+((MEM.get(id)||{}).name||'arquivo ausente'):v};
   const del=mini('trash','Limpar '+label,()=>{set('');show()});
@@ -1726,7 +1726,7 @@ function mediaControl(get,set,kind,label){
   inp.addEventListener('input',()=>set(inp.value.trim()));
   up.addEventListener('click',()=>file.click());
   file.addEventListener('change',async()=>{const f=file.files[0];file.value='';if(!f)return;const v=await addFile(f);if(v){set(v);show()}});
-  inp.style.flex='1';show();wrap.append(inp,up,del,file);return wrap;
+  inp.style.flex='1';show();linkOnly?wrap.append(inp,del):wrap.append(inp,up,del,file);return wrap;
 }
 
 /* ---------- adesivos e GIFs soltos ---------- */
@@ -1934,7 +1934,7 @@ function buildEditor(){
       if(k==='bgUrl'&&v){cfg.bgType=(ytId(v)||mediaKind(v)==='video')?'video':'image';$('[data-k=bgType]').value=cfg.bgType}
       if(k==='curImg'&&v){cfg.cursor='image';$('[data-k=cursor]').value='image'}
       change();
-    },kind,k));
+    },kind,k,k==='bgUrl'));
   });
   $('#no-nc').addEventListener('click',()=>{cfg.nameColor='';change()});
   drawStickers();
