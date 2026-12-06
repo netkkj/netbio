@@ -761,6 +761,17 @@ P.kick='<rect x="2" y="2" width="20" height="20" rx="6"/><text x="12" y="16" tex
 P.roblox='<rect x="2" y="2" width="20" height="20" rx="6"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" stroke="none">Rb</text>';
 P.pinterest='<rect x="2" y="2" width="20" height="20" rx="6"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" stroke="none">P</text>';
 P.threads='<rect x="2" y="2" width="20" height="20" rx="6"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" stroke="none">@</text>';
+/* mais plataformas: ícones de traço; as sem desenho próprio usam a sigla num quadrado */
+const bdg=t=>'<rect x="2" y="2" width="20" height="20" rx="6"/><text x="12" y="16" text-anchor="middle" font-size="'+(t.length>2?8:10)+'" font-weight="700" fill="currentColor" stroke="none">'+t+'</text>';
+P.roblox='<rect x="5" y="5" width="14" height="14" rx="1.5" transform="rotate(12 12 12)"/><rect x="10" y="10" width="4" height="4" transform="rotate(12 12 12)"/>';
+P.facebook='<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>';
+P.snapchat='<path d="M12 3C9 3 7 5.2 7 8v2.5c-1 .3-2.5.5-3 1 .6.9 1.8 1 3 1.2-.3 1.2-1.3 2-2.5 2.5 1 1 2.6 1.1 3.5 1.3.3.7.7 1.5 1.5 1.5 1 0 1.6-.8 2.5-.8s1.5.8 2.5.8c.8 0 1.2-.8 1.5-1.5.9-.2 2.5-.3 3.5-1.3-1.2-.5-2.2-1.3-2.5-2.5 1.2-.2 2.4-.3 3-1.2-.5-.5-2-.7-3-1V8c0-2.8-2-5-5-5z"/>';
+P.kofi='<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v3M12 3v3"/>';
+P.soundcloud='<path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 9.5a4.2 4.2 0 0 1 .5 8.5z"/>';
+P.applemusic=P.music;
+P.minecraft='<path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>';
+P.shop='<path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>';
+Object.entries({kwai:'Kw',bluesky:'Bs',mastodon:'Ma',medium:'Md',behance:'Be',dribbble:'Dr',gitlab:'GL',patreon:'Pa',paypal:'PP',picpay:'Pic',deezer:'Dz',lastfm:'fm',epic:'Ep',xbox:'Xb',playstation:'PS',itch:'it',gamejolt:'GJ',linktree:'Lt',figma:'Fg',letterboxd:'Lb',wattpad:'Wp'}).forEach(([k,t])=>{P[k]=bdg(t)});
 const ico=(k,cls='i')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[k]||P.site}</svg>`;
 
 const PLAT={
@@ -782,7 +793,35 @@ const PLAT={
  kick:{n:'Kick',pre:'https://kick.com/'},
  roblox:{n:'Roblox',pre:'https://www.roblox.com/users/'},
  pinterest:{n:'Pinterest',pre:'https://pinterest.com/'},
- threads:{n:'Threads',pre:'https://threads.net/@'}
+ threads:{n:'Threads',pre:'https://threads.net/@'},
+ facebook:{n:'Facebook',pre:'https://facebook.com/'},
+ snapchat:{n:'Snapchat',pre:'https://snapchat.com/add/'},
+ kwai:{n:'Kwai',pre:'https://kwai.com/@'},
+ bluesky:{n:'Bluesky',pre:'https://bsky.app/profile/'},
+ mastodon:{n:'Mastodon',pre:''},
+ medium:{n:'Medium',pre:'https://medium.com/@'},
+ behance:{n:'Behance',pre:'https://behance.net/'},
+ dribbble:{n:'Dribbble',pre:'https://dribbble.com/'},
+ figma:{n:'Figma',pre:'https://figma.com/@'},
+ gitlab:{n:'GitLab',pre:'https://gitlab.com/'},
+ patreon:{n:'Patreon',pre:'https://patreon.com/'},
+ kofi:{n:'Ko-fi',pre:'https://ko-fi.com/'},
+ paypal:{n:'PayPal',pre:'https://paypal.me/'},
+ picpay:{n:'PicPay',pre:'https://picpay.me/'},
+ shop:{n:'Loja',pre:''},
+ soundcloud:{n:'SoundCloud',pre:'https://soundcloud.com/'},
+ applemusic:{n:'Apple Music',pre:''},
+ deezer:{n:'Deezer',pre:'https://deezer.com/profile/'},
+ lastfm:{n:'Last.fm',pre:'https://last.fm/user/'},
+ epic:{n:'Epic Games',pre:''},
+ xbox:{n:'Xbox',pre:'https://xbox.com/play/user/'},
+ playstation:{n:'PlayStation',pre:'https://psnprofiles.com/'},
+ minecraft:{n:'Minecraft',pre:'https://namemc.com/profile/'},
+ itch:{n:'itch.io',pre:''},
+ gamejolt:{n:'Game Jolt',pre:'https://gamejolt.com/@'},
+ letterboxd:{n:'Letterboxd',pre:'https://letterboxd.com/'},
+ wattpad:{n:'Wattpad',pre:'https://wattpad.com/user/'},
+ linktree:{n:'Linktree',pre:'https://linktr.ee/'}
 };
 const PRESETS=[
  ['#7c3aed','#06b6d4','#ec4899','#07070c','Aurora'],
@@ -799,7 +838,7 @@ const PRESETS=[
 const FONTS={'Poppins':'Poppins','Inter':'Inter','Nunito':'Nunito','Orbitron':'Orbitron','Caveat':'Caveat','Press Start 2P':'Press Start 2P','Comfortaa':'Comfortaa','Outfit':'Outfit','Space Grotesk':'Space Grotesk','Sora':'Sora','Playfair Display':'Playfair Display','JetBrains Mono':'JetBrains Mono'};
 const FX=[['stars','Estrelas'],['snow','Neve'],['fireflies','Vaga-lumes'],['bubbles','Bolhas'],['rain','Chuva'],['petals','Pétalas'],['embers','Brasas'],['hearts','Corações'],['confetti','Confete'],['matrix','Matrix'],['none','Nenhum']];
 const CUR=['none','dot','ring','dotring','emoji','image'],TRL=['none','glow','sparkle','hearts','rainbow'];
-const BRAND={discord:'#7d8bff',instagram:'#ff5fa2',tiktok:'#25f4ee',youtube:'#ff4d4d',github:'#e6edf3',x:'#e7e9ea',twitch:'#a970ff',spotify:'#1ed760',telegram:'#3aa8e6',whatsapp:'#25d366',email:'#ffb454',site:'#8ab4ff',linkedin:'#4ea4f6',reddit:'#ff6a33',steam:'#8fc7ee',kick:'#53fc18',roblox:'#e5e7eb',pinterest:'#ff5a67',threads:'#e7e9ea'};
+const BRAND={discord:'#7d8bff',instagram:'#ff5fa2',tiktok:'#25f4ee',youtube:'#ff4d4d',github:'#e6edf3',x:'#e7e9ea',twitch:'#a970ff',spotify:'#1ed760',telegram:'#3aa8e6',whatsapp:'#25d366',email:'#ffb454',site:'#8ab4ff',linkedin:'#4ea4f6',reddit:'#ff6a33',steam:'#8fc7ee',kick:'#53fc18',roblox:'#e5e7eb',pinterest:'#ff5a67',threads:'#e7e9ea',facebook:'#5b9bff',snapchat:'#fffc4d',kwai:'#ff8a1f',bluesky:'#4aa3ff',mastodon:'#8c8dff',medium:'#e7e9ea',behance:'#4d7cff',dribbble:'#ff6fae',figma:'#f24e1e',gitlab:'#fc8a4a',patreon:'#ff7a5c',kofi:'#ff6b6b',paypal:'#4a9bff',picpay:'#21c25e',shop:'#ffb454',soundcloud:'#ff7a33',applemusic:'#ff5c78',deezer:'#a238ff',lastfm:'#ff4d4d',epic:'#e7e9ea',xbox:'#3ddc5c',playstation:'#4a8cff',minecraft:'#5bd35b',itch:'#ff5a67',gamejolt:'#c6ff3d',letterboxd:'#40bcf4',wattpad:'#ff7a33',linktree:'#43e660'};
 
 const DEFAULT={
  username:'seunome',name:'Seu Nome',bio:'Criador de conteúdo|Dev em construção|Bem-vindo ao meu NetBio',
