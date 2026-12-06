@@ -246,15 +246,18 @@ footer{max-width:1060px;margin:0 auto;padding:46px 20px 60px;display:flex;justif
 @keyframes bob{50%{transform:translateY(5px)}}
 .pf-hint.gone{opacity:0;pointer-events:none}
 .pf-views{position:absolute;left:22px;bottom:20px;z-index:6;display:flex;align-items:center;gap:8px;font-size:.92rem;color:color-mix(in srgb,var(--tx) 85%,transparent)}
-.pf-views svg{font-size:1.15rem}
+.pf-views svg{font-size:1.1rem;opacity:.8}
+.pf-views span{font-variant-numeric:tabular-nums;font-weight:500}
 .pf-scan{position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(0,0,0,.34) 0 1px,transparent 1px 3px);opacity:.55}
 
 /* ----- botão de som no canto (layout minimalista) ----- */
-.pf-vol{position:absolute;top:18px;left:18px;z-index:8;display:flex;align-items:center;height:56px;border-radius:16px;background:rgba(14,10,6,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow:hidden}
-.pf-vol button{width:54px;height:54px;display:grid;place-items:center;font-size:1.65rem;color:var(--tx);transition:transform .4s var(--spring)}
-.pf-vol button:hover{transform:scale(1.12)}
+.pf-vol{position:absolute;top:18px;left:18px;z-index:8;display:flex;align-items:center;height:42px;border-radius:99px;background:rgba(12,12,18,.4);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);overflow:hidden;transition:background .3s,border-color .3s}
+.pf-vol:hover,.pf-vol:focus-within{background:rgba(12,12,18,.6);border-color:rgba(255,255,255,.2)}
+.pf-vol button{width:40px;height:40px;flex:none;display:grid;place-items:center;color:var(--tx);opacity:.85;transition:transform .4s var(--spring),opacity .3s}
+.pf-vol button .i{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pf-vol button:hover{transform:scale(1.1);opacity:1}
 .pf-vol .vol{width:0;margin:0;opacity:0;transition:width .5s var(--ease),margin .5s var(--ease),opacity .4s}
-.pf-vol:hover .vol,.pf-vol:focus-within .vol{width:90px;margin-right:16px;opacity:1}
+.pf-vol:hover .vol,.pf-vol:focus-within .vol{width:84px;margin-right:14px;opacity:1}
 
 /* ----- cursor personalizado e rastro ----- */
 .pf-trail{position:absolute;inset:0;width:100%;height:100%;z-index:19;pointer-events:none}
@@ -462,9 +465,9 @@ footer{max-width:1060px;margin:0 auto;padding:46px 20px 60px;display:flex;justif
   .pf-tabs button{padding:9px 13px}
   .pf-dots{right:5px}
   .pf-dots:has(~ .pf-tabs){display:none}
-  .pf:has(.pf-vol) .pf-tabs{left:62px;transform:none;max-width:calc(100% - 72px)}
-  .pf-vol{top:calc(12px + env(safe-area-inset-top));left:10px;height:44px;border-radius:14px}
-  .pf-vol button{width:42px;height:42px;font-size:1.3rem}
+  .pf:has(.pf-vol) .pf-tabs{left:56px;transform:none;max-width:calc(100% - 66px)}
+  .pf-vol{top:calc(12px + env(safe-area-inset-top));left:10px;height:38px}
+  .pf-vol button{width:36px;height:36px}
   .pf-views{left:14px;bottom:calc(18px + env(safe-area-inset-bottom));font-size:.84rem}
   .pf-make{right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:8px 12px;font-size:.78rem}
   .pf-hint{bottom:calc(54px + env(safe-area-inset-bottom));font-size:.78rem}
@@ -783,10 +786,10 @@ const BRAND={discord:'#7d8bff',instagram:'#ff5fa2',tiktok:'#25f4ee',youtube:'#ff
 const DEFAULT={
  username:'seunome',name:'Seu Nome',bio:'Criador de conteúdo|Dev em construção|Bem-vindo ao meu NetBio',
  avatar:'',bgType:'gradient',preset:0,bgUrl:'',accent:'#8b5cf6',blur:18,opacity:.45,radius:28,font:'Outfit',
- fx:'stars',tilt:true,glow:true,typing:true,splash:true,splashText:'clique para entrar',music:'',layout:'card',ring:'spin',nameFx:'shine',scan:false,cursor:'none',textColor:'#ffffff',avSize:112,views:false,stickers:[],fontUrl:'',avFrame:'',nameColor:'',nameSize:0,iconSize:0,solid:'',css:'',nav:'both',trans:'fade',boxColor:'#0c0c12',boxW:760,textSize:1,topLine:true,progress:false,hintText:'Role para ver mais',tabTitle:'',tabAnim:false,tabIcon:true,location:'',status:'',parallax:false,dim:0,bgBlur:0,cardPos:'center',cardStyle:'glass',linkStyle:'icons',brand:false,avShape:'circle',enter:'rise',curEmoji:'✨',curImg:'',curColor:'#8b5cf6',curSize:36,trail:'none',click:'none',
+ fx:'stars',tilt:true,glow:true,typing:true,splash:true,splashText:'clique para entrar',music:'',layout:'card',ring:'spin',nameFx:'shine',scan:false,cursor:'none',textColor:'#ffffff',avSize:112,views:true,stickers:[],fontUrl:'',avFrame:'',nameColor:'',nameSize:0,iconSize:0,solid:'',css:'',nav:'both',trans:'fade',boxColor:'#0c0c12',boxW:760,textSize:1,topLine:true,progress:false,hintText:'Role para ver mais',tabTitle:'',tabAnim:false,tabIcon:true,location:'',status:'',parallax:false,dim:0,bgBlur:0,cardPos:'center',cardStyle:'glass',linkStyle:'icons',brand:false,avShape:'circle',enter:'rise',curEmoji:'✨',curImg:'',curColor:'#8b5cf6',curSize:36,trail:'none',click:'none',
  tags:['✨ Fundador'],links:[{p:'discord',u:'https://discord.gg/',l:''},{p:'instagram',u:'instagram',l:''},{p:'github',u:'github',l:''}]
 };
-const DEMO={...DEFAULT,username:'demo',name:'Luna Park',bio:'Designer & streamer|Cafeína, pixels e música|Passa aqui, o link é um só',tags:['✨ Pro grátis','🌙 Noturna'],accent:'#a78bfa',preset:0,fx:'fireflies',cursor:'none',trail:'glow',splash:false,hintText:'Role para ver mais',pages:null,
+const DEMO={...DEFAULT,views:false,username:'demo',name:'Luna Park',bio:'Designer & streamer|Cafeína, pixels e música|Passa aqui, o link é um só',tags:['✨ Pro grátis','🌙 Noturna'],accent:'#a78bfa',preset:0,fx:'fireflies',cursor:'none',trail:'glow',splash:false,hintText:'Role para ver mais',pages:null,
  links:[{p:'discord',u:'discord.gg/netbio',l:''},{p:'instagram',u:'netbio',l:''},{p:'tiktok',u:'netbio',l:''},{p:'youtube',u:'netbio',l:''},{p:'spotify',u:'open.spotify.com',l:''},{p:'github',u:'netbio',l:''}]};
 
 /* ---------- utilidades / sanitização ---------- */
@@ -815,7 +818,7 @@ function clean(c){
     layout:c.layout==='clean'?'clean':'card', ring:['spin','solid','none'].includes(c.ring)?c.ring:'spin',
     nameFx:['shine','glitter','glow','rainbow','glitch','plain'].includes(c.nameFx)?c.nameFx:'shine', scan:c.scan===true,
     cursor:CUR.includes(c.cursor)?c.cursor:(c.cursor==='glow'||c.cursor==='sparkle'?'dotring':'none'), trail:TRL.includes(c.trail)?c.trail:(c.cursor==='glow'||c.cursor==='sparkle'?c.cursor:'none'), textColor:hex(c.textColor,'#ffffff'),
-    avSize:num(c.avSize,80,200,112), views:c.views===true, pages:cleanPages(c), stickers:cleanStickers(c.stickers), fontUrl:str(c.fontUrl,1000), avFrame:str(c.avFrame,1000), css:str(c.css,6000),
+    avSize:num(c.avSize,80,200,112), views:c.views!==false, pages:cleanPages(c), stickers:cleanStickers(c.stickers), fontUrl:str(c.fontUrl,1000), avFrame:str(c.avFrame,1000), css:str(c.css,6000),
     nameColor:/^#[0-9a-f]{6}$/i.test(c.nameColor)?c.nameColor:'', nameSize:num(c.nameSize,0,96,0), iconSize:num(c.iconSize,0,64,0), solid:/^#[0-9a-f]{6}$/i.test(c.solid)?c.solid:'',
     nav:['both','tabs','dots','none'].includes(c.nav)?c.nav:'both', trans:['fade','zoom','slide','blur','flip','none'].includes(c.trans)?c.trans:'fade',
     boxColor:hex(c.boxColor,d.boxColor), boxW:num(c.boxW,420,1100,d.boxW), textSize:num(c.textSize,.85,1.25,1), topLine:c.topLine!==false, progress:c.progress===true,
@@ -966,6 +969,16 @@ function makeTrail(canvas,color,mode){
 
 /* ---------- contador de visualizações (serviço gratuito de terceiros) ---------- */
 const CNS='nb-'+((location.host||'local').toLowerCase().replace(/[^a-z0-9]+/g,'-'));
+/* visitas por conta (Supabase): cada conta que abre o perfil conta uma vez; o dono não conta a si mesmo */
+async function cloudViews(pid,reg){
+  const body={p_perfil:pid};
+  let r;
+  if(reg){try{r=await api('/rest/v1/rpc/registrar_visita',{method:'POST',body,token:await token()})}catch(e){r=null}}
+  if(r===null||r===undefined)r=await api('/rest/v1/rpc/contar_visitas',{method:'POST',body});
+  const n=+(Array.isArray(r)?r[0]:r);
+  if(!isFinite(n))throw new Error('x');
+  return n;
+}
 async function viewCount(user,inc){
   const base='https://api.counterapi.dev/v1/'+CNS+'/'+encodeURIComponent(user);
   const r=await fetch(inc?base+'/up':base,{cache:'no-store'});
@@ -1031,7 +1044,7 @@ function loadYT(){
 function ytTrack(id,x){
   const a=parseTime(x.start)||0,b=parseTime(x.end),F=1.2;
   const box=h('div',x.video?'pf-media pf-yt':'pf-ytaudio'),inner=x.video?h('div','pf-ytin'):box;if(x.video)box.append(inner);x.host.append(box);if(x.thumb)try{x.thumb()}catch(e){}
-  let pl=null,ready=null,dead=false,iv=0,ro=null,want=false,failed=false,wantAt=0,kick=0,playSince=0;
+  let master=1,pl=null,ready=null,dead=false,iv=0,ro=null,want=false,failed=false,wantAt=0,kick=0,playSince=0;
   const fail=m=>{if(failed||dead)return;failed=true;try{x.thumb&&x.thumb()}catch(e){}if(m)try{toast(m)}catch(e){}};
   const live=()=>!dead&&box.isConnected&&x.alive();
   const dispose=()=>{if(dead)return;dead=true;clearInterval(iv);ro&&ro.disconnect();try{pl&&pl.destroy()}catch(e){}box.remove()};
@@ -1039,7 +1052,7 @@ function ytTrack(id,x){
     /* o YouTube escolhe a qualidade pelo tamanho do player: com qualidade fixa, o player tem o tamanho dessa qualidade e é ampliado por CSS */
     if(q){f.style.width=(q*16/9)+'px';f.style.height=q+'px';f.style.transform='translate(-50%,-50%) scale('+((9*k)/q)+')'}
     else{f.style.width=(16*k)+'px';f.style.height=(9*k)+'px';f.style.transform=''}};
-  const level=o=>{if(x.video)x.set&&x.set(o);else try{pl.setVolume(Math.round(50*o))}catch(e){}};
+  const level=o=>{if(x.video)x.set&&x.set(o);else try{pl.setVolume(Math.round(50*o*master))}catch(e){}};
   const tick=()=>{
     if(!live())return dispose();
     let t,d,st;try{t=pl.getCurrentTime();d=pl.getDuration();st=pl.getPlayerState()}catch(e){return}
@@ -1070,7 +1083,7 @@ function ytTrack(id,x){
     pl=new YT.Player(fr,{events:{
       onReady:()=>{
         if(x.video){try{pl.mute()}catch(e){};if(x.fade)x.set&&x.set(0);ro=new ResizeObserver(fit);ro.observe(box);fit()}
-        else try{pl.setVolume(x.fade?0:50)}catch(e){}
+        else try{pl.setVolume(x.fade?0:Math.round(50*master))}catch(e){}
         if(a%1)try{pl.seekTo(a,true)}catch(e){}
         if(x.video&&x.quality)try{pl.setPlaybackQuality({360:'medium',480:'large',720:'hd720',1080:'hd1080'}[x.quality])}catch(e){}
         iv=setInterval(tick,150);res();
@@ -1089,6 +1102,7 @@ function ytTrack(id,x){
       }));
     },
     pause(){want=false;try{pl&&pl.pauseVideo()}catch(e){}},
+    setMaster(m){master=m;if(!x.video&&!x.fade)try{pl&&pl.setVolume(Math.round(50*m))}catch(e){}},
     dispose
   };
 }
@@ -1096,9 +1110,9 @@ function ytTrack(id,x){
 function mkTrack(url,s,e,fade,alive,host){
   const yid=ytId(url);
   if(yid&&host)return ytTrack(yid,{start:s,end:e,fade:!!fade&&!reduce,alive,host,video:false});
-  const a=new Audio();a.volume=.5;a.src=url;
+  const a=new Audio();a._m=1;a.volume=.5;a.src=url;a.setMaster=m=>{a._m=m;a.volume=Math.min(1,.5*m)};
   const m0=parseTime(s),m1=parseTime(e),mf=!!fade&&!reduce;
-  if(m0!==null||m1!==null||mf){a.preload='metadata';trimLoop(a,m0||0,m1,mf,alive,x=>{a.volume=Math.min(1,.5*x)})}
+  if(m0!==null||m1!==null||mf){a.preload='metadata';trimLoop(a,m0||0,m1,mf,alive,x=>{a.volume=Math.min(1,.5*x*a._m)})}
   else{a.loop=true;a.preload='none'}
   return a;
 }
@@ -1200,6 +1214,18 @@ function renderProfile(root,input,o){
   if(bgVid&&bgVid.prepare)bgVid.prepare().catch(()=>{});
   if(audio&&audio.prepare&&!o.preview&&!o.embed)audio.prepare().catch(()=>{});
   tracks.forEach(t=>{if(t.prepare&&!o.preview&&!o.embed)t.prepare().catch(()=>{})});
+  /* controle de som: mudo / volume (só quando há música tocando de verdade) */
+  if(!o.preview&&!o.embed){
+    const songs=[audio,...tracks].filter(t=>t&&t.setMaster);
+    if(songs.length){
+      let lv=1,mt=false;try{const sv=JSON.parse(localStorage.getItem('netbio-vol'));if(sv){lv=Math.min(1,Math.max(0,+sv.v)||0);mt=sv.m===true}}catch(e){}
+      const box=h('div','pf-vol'),bt=h('button','',{type:'button'}),rg=h('input','vol',{type:'range',min:'0',max:'1',step:'.01','aria-label':'Volume'});
+      const apply=()=>{const m=mt?0:lv;songs.forEach(t=>{try{t.setMaster(m)}catch(e){}});bt.innerHTML=ico(m===0?'volx':'vol');bt.title=bt.ariaLabel=m===0?'Ativar som':'Silenciar';rg.value=m;try{localStorage.setItem('netbio-vol',JSON.stringify({v:lv,m:mt}))}catch(e){}};
+      bt.addEventListener('click',()=>{if(mt||lv===0){mt=false;if(lv===0)lv=.5}else mt=true;apply()});
+      rg.addEventListener('input',()=>{lv=+rg.value;mt=lv===0;apply()});
+      box.append(bt,rg);root.append(box);apply();
+    }
+  }
 
   placeStickers(cfg,root,pages,o.preview?(i,s)=>{if(o.onSticker)o.onSticker(i,s)}:null);
   /* CSS próprio: só vale na prévia e no site baixado, nunca em link compartilhado */
@@ -1228,11 +1254,13 @@ function renderProfile(root,input,o){
   if(cfg.views){
     const v=h('div','pf-views');v.innerHTML=ico('eye')+'<span>…</span>';root.append(v);
     const span=v.querySelector('span'),key='nbv:'+cfg.username.toLowerCase();
+    v.title='Contas que já visitaram este perfil';
     let seen=false;try{seen=!!sessionStorage.getItem(key)}catch(e){}
     const inc=!o.embed&&!o.preview&&!seen;
-    viewCount(cfg.username.toLowerCase(),inc).then(n=>{
+    const pid=o.pid&&online()&&!o.embed?o.pid:null;
+    (pid?cloudViews(pid,!o.preview&&!!session&&session.online===true&&session.id!==pid):viewCount(cfg.username.toLowerCase(),inc)).then(n=>{
       if(!alive)return;span.textContent=n.toLocaleString('pt-BR');
-      if(inc)try{sessionStorage.setItem(key,'1')}catch(e){}
+      if(inc&&!pid)try{sessionStorage.setItem(key,'1')}catch(e){}
     }).catch(()=>{if(!alive)return;if(o.preview||o.embed)span.textContent='0';else v.remove()});
   }
 
@@ -1787,7 +1815,7 @@ let pvInst=null,pvT,focusPage=null;
 function drawPreview(){clearTimeout(pvT);pvT=setTimeout(()=>{
   if(!location.hash.startsWith('#/editor'))return;
   const at=focusPage!==null?focusPage:(pvInst?pvInst.page():0);focusPage=null;
-  pvInst&&pvInst.destroy();pvInst=renderProfile($('#pv'),clean(cfg),{preview:true,onSticker:(i,v)=>{Object.assign(cfg.stickers[i],{x:v.x,y:v.y});save();['x','y'].forEach(k=>{const r=$(`[data-st="${i+k}"]`);if(r)r.value=v[k]})},start:at,narrow:$('#pv-frame').classList.contains('mob')});
+  pvInst&&pvInst.destroy();pvInst=renderProfile($('#pv'),clean(cfg),{preview:true,pid:session&&session.online?session.id:null,onSticker:(i,v)=>{Object.assign(cfg.stickers[i],{x:v.x,y:v.y});save();['x','y'].forEach(k=>{const r=$(`[data-st="${i+k}"]`);if(r)r.value=v[k]})},start:at,narrow:$('#pv-frame').classList.contains('mob')});
 },220)}
 function change(){save();drawPreview()}
 
@@ -2281,9 +2309,9 @@ async function findProfile(name){
   const q=encodeURIComponent(name),low=encodeURIComponent(name.toLowerCase());
   let err=null;
   const tries=[
-    '/rest/v1/perfis?select=config&limit=10&config->>username=ilike.'+q,
-    '/rest/v1/perfis?select=config&limit=10&config->>username=eq.'+q,
-    '/rest/v1/perfis?select=config&limit=10&config->>username=eq.'+low
+    '/rest/v1/perfis?select=id,config&limit=10&config->>username=ilike.'+q,
+    '/rest/v1/perfis?select=id,config&limit=10&config->>username=eq.'+q,
+    '/rest/v1/perfis?select=id,config&limit=10&config->>username=eq.'+low
   ];
   for(const t of tries){
     try{const row=pickProfile(await api(t),name);if(row)return row}catch(e){err=e}
@@ -2292,7 +2320,7 @@ async function findProfile(name){
   try{
     const l=await api('/rest/v1/perfis?select=id,u:config->>username&limit=1000');
     const lo=name.toLowerCase(),hit=(l||[]).find(x=>String(x.u||'').toLowerCase()===lo);
-    if(hit){const r=await api('/rest/v1/perfis?select=config&id=eq.'+encodeURIComponent(hit.id));if(r&&r[0]&&r[0].config)return r[0]}
+    if(hit){const r=await api('/rest/v1/perfis?select=id,config&id=eq.'+encodeURIComponent(hit.id));if(r&&r[0]&&r[0].config)return r[0]}
   }catch(e){err=err||e}
   if(err)throw err;
   return null;
@@ -2308,18 +2336,18 @@ function route(){
   const hsh=location.hash||'#/';let m;
   if(SITE||hsh==='#/meu'){
     const c=clean(SITE?SITE.config:load()||cfg);show('profile');setTab(c);document.title=c.tabTitle.trim()||c.name;
-    current=renderProfile($('#pf-root'),c,{own:true});
+    current=renderProfile($('#pf-root'),c,{own:true,pid:session&&session.online?session.id:null});
   }else if((m=hsh.match(/^#\/u\/([0-9a-f-]{36})$/i))){
     show('profile');$('#pf-root').innerHTML='';
     api('/rest/v1/perfis?select=config&id=eq.'+m[1]).then(r=>{
       if(my!==routeN)return;if(!r||!r[0]||!r[0].config)throw 0;
-      const c=clean(r[0].config);setTab(c);document.title=c.tabTitle.trim()||c.name;current=renderProfile($('#pf-root'),c,{});
+      const c=clean(r[0].config);setTab(c);document.title=c.tabTitle.trim()||c.name;current=renderProfile($('#pf-root'),c,{pid:m[1].toLowerCase()});
     }).catch(()=>{if(my!==routeN)return;toast('Perfil não encontrado');location.hash='#/'});
   }else if((m=hsh.match(/^#\/([\w.-]{1,24})$/))&&!RESERVED.includes(m[1].toLowerCase())){
     show('profile');$('#pf-root').innerHTML='';
     findProfile(m[1]).then(row=>{
       if(my!==routeN)return;if(!row)throw 0;
-      const c=clean(row.config);setTab(c);document.title=c.tabTitle.trim()||c.name;current=renderProfile($('#pf-root'),c,{});
+      const c=clean(row.config);setTab(c);document.title=c.tabTitle.trim()||c.name;current=renderProfile($('#pf-root'),c,{pid:row.id||null});
     }).catch(e=>{if(my!==routeN)return;toast(e&&e.message?'Não foi possível abrir o perfil: '+e.message:'Perfil “'+m[1]+'” não encontrado');location.hash='#/'});
   }else if((m=hsh.match(/^#\/p\/(~?[\w-]+)$/))){
     show('profile');$('#pf-root').innerHTML='';
